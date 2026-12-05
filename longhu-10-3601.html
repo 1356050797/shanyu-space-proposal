@@ -223,13 +223,13 @@ body.ready .cover-title .row > span{transform:none}
 .plan-mode i{display:block;width:22px;height:1px;background:currentColor;transition:width .45s var(--ease)}
 .plan-mode:hover{color:var(--ink)}
 .plan-mode:hover i{width:34px}
-.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(16px,2.4vw,34px);margin-top:clamp(26px,4vh,44px)}
-.plan-grid figure{cursor:pointer;transition:opacity .4s}
-.plan-grid img{width:100%;height:auto;display:block}
-.plan-grid figcaption{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--latin);font-size:9px;letter-spacing:.2em;color:var(--muted)}
+.plan-grid{display:grid;grid-template-columns:1fr;gap:clamp(34px,6vh,72px);margin-top:clamp(26px,4vh,44px)}
+.plan-grid figure{cursor:pointer;transition:opacity .4s;display:flex;flex-direction:column;align-items:center;max-width:min(100%,880px);margin:0 auto;width:100%}
+.plan-grid img{width:auto;max-width:100%;max-height:60vh;height:auto;display:block;object-fit:contain}
+.plan-grid figcaption{display:flex;justify-content:space-between;gap:10px;width:100%;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--latin);font-size:9px;letter-spacing:.2em;color:var(--muted)}
 .plan-grid figcaption span:first-child{color:var(--ink-soft)}
 .plan-grid figure:hover{opacity:.86}
-@media(max-width:640px){.plan-grid img{max-height:58vh;object-fit:contain}}
+@media(max-width:640px){.plan-grid img{max-height:50vh}}
 @media (max-width:640px){
   .plan-tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}
   .plan-tabs::-webkit-scrollbar{display:none}
@@ -524,7 +524,7 @@ body{overscroll-behavior-y:contain}
           <h2>空间的<em>骨架</em></h2>
         </div>
         <div class="reveal" style="--d:.1s">
-          <p class="lead">同一套房子，两种状态。<br>拖动中间的圆点，看看墙体被打开之后，光与动线如何重新排列。</p>
+          <p class="lead">同样的一间房子，不同的生活状态。</p>
           <dl class="meta-row">
             <div><dt>PROJECT</dt><dd data-edit="project">龙湖 · 春江明城</dd></div>
             <div><dt>UNIT</dt><dd data-edit="unit">10-3601</dd></div>
@@ -571,7 +571,7 @@ body{overscroll-behavior-y:contain}
           <p class="eyebrow"><s></s>02 ／ SPACES</p>
           <h2>五处<em>日常</em></h2>
         </div>
-        <p class="lead reveal" style="--d:.1s;margin-top:0;max-width:26em">像翻开文件夹一样，逐个打开这些空间。<br>悬停可预览，点击进入完整图册。</p>
+        <p class="lead reveal" style="--d:.1s;margin-top:0;max-width:26em">不同的形态构成完美的家。</p>
       </div>
       <div class="folders" id="folders"></div>
     </div>
@@ -970,10 +970,10 @@ if(window.matchMedia('(pointer:coarse)').matches){
   const tip=document.querySelector('.pv-tip'); if(tip) tip.textContent='双指缩放 · 单指拖动 · 双击放大';
   const vh=document.querySelector('.vw-hint'); if(vh) vh.textContent='左右滑动切换 ／ 下滑关闭';
   const lh=document.querySelector('#layout .lead');
-  if(lh) lh.innerHTML='同一套房子，两种状态。<br>左右拖动中间的圆点对比，点击图纸可全屏细看。';
+  if(lh) lh.innerHTML='同样的一间房子，不同的生活状态。';
   document.querySelectorAll('.cmp-bar .hint').forEach(h=>h.textContent='拖动对比 ／ 点击全屏');
   const sl=document.querySelector('#spaces .lead');
-  if(sl) sl.innerHTML='像翻开文件夹一样，逐个打开这些空间。<br>左右滑动浏览，点击任意文件夹进入完整图册。';
+  if(sl) sl.innerHTML='不同的形态构成完美的家。';
 }
 /* ================= 多方案对照 ================= */
 const planTools=document.getElementById('planTools'), planTabs=document.getElementById('planTabs'),
@@ -1026,7 +1026,7 @@ function applyScheme(i,reset){
     });
   });
   const lead=document.querySelector('#layout .lead');
-  if(lead) lead.innerHTML='同一套房子，'+PLAN_DATA.schemes.length+' 种布局可能。<br>点击切换方案，拖动圆点与原始结构对照；也可以并排同时看。';
+  if(lead) lead.innerHTML='同样的一间房子，'+PLAN_DATA.schemes.length+' 种生活状态。';
 })();
 
 /* 首次交互自动全屏（浏览器限制需用户手势） */

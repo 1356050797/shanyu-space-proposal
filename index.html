@@ -64,6 +64,27 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
 .reveal{opacity:0;transform:translateY(26px);transition:opacity 1s var(--ease),transform 1s var(--ease);transition-delay:var(--d,0s)}
 .reveal.in{opacity:1;transform:none}
 
+/* 搜索 */
+.search{
+  display:flex;align-items:center;gap:14px;margin-top:clamp(26px,4vh,40px);
+  border-bottom:1px solid var(--line);padding-bottom:12px;max-width:520px;
+  transition:border-color .4s var(--ease);
+}
+.search:focus-within{border-bottom-color:var(--ink)}
+.search svg{flex:0 0 auto;width:15px;height:15px;opacity:.5}
+.search input{
+  flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);
+  font-family:var(--serif);font-size:15px;letter-spacing:.06em;padding:2px 0;
+}
+.search input::placeholder{color:var(--muted);font-family:var(--sans);font-size:12.5px;letter-spacing:.1em}
+.search .clear{
+  flex:0 0 auto;font-family:var(--latin);font-size:8.5px;letter-spacing:.22em;color:var(--muted);
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.search.has .clear{opacity:1;pointer-events:auto}
+.search .clear:hover{color:var(--ink)}
+.list .hint{padding:34px 0;color:var(--muted);font-size:12px;letter-spacing:.14em}
+
 /* 索引列表 */
 .list{padding:clamp(10px,2vh,22px) 0 0}
 .row{
@@ -158,7 +179,12 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
   <section class="hero">
     <p class="eyebrow reveal"><s></s>ARCHIVE</p>
     <h1 class="reveal" style="--d:.06s">方案<em>索引</em></h1>
-    <p class="lead reveal" style="--d:.12s">每个项目一份独立页面，随时可以回看。<br>点击条目进入完整提案。</p>
+    <p class="lead reveal" style="--d:.12s">每个项目一份独立页面，随时可以回看。</p>
+    <div class="search reveal" id="search" style="--d:.18s">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+      <input type="search" id="q" placeholder="搜索项目、房号或客户，如 春江 / 3601 / 林总" autocomplete="off" aria-label="搜索提案">
+      <button class="clear" id="clear" type="button">清除</button>
+    </div>
   </section>
 
   <section class="list" id="list"></section>
@@ -192,24 +218,56 @@ const PROPOSALS = [
 const list=document.getElementById('list');
 document.getElementById('cnt').textContent=String(PROPOSALS.length).padStart(2,'0');
 
-if(!PROPOSALS.length){
-  list.innerHTML='<p class="empty">暂无提案，把新项目告诉我即可加入索引。</p>';
-}else{
-  PROPOSALS.forEach((p,i)=>{
+const q=document.getElementById('q'),
+      clearBtn=document.getElementById('clear'),
+      searchBox=document.getElementById('search');
+
+function rowHTML(p,i){
+  return '<span class="no">'+p.no+'</span>'+
+    '<span class="body">'+
+      '<span class="name">'+p.name+'</span>'+
+      '<span class="sub">'+p.unit+' ／ '+p.client+' ／ DESIGN PROPOSAL</span>'+
+    '</span>'+
+    '<span class="tags"><i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i></span>'+
+    '<span class="date">'+p.date+'</span>'+
+    '<span class="thumb" style="background-image:url('+p.cover+')"></span>'+
+    '<span class="go">查看提案<s></s></span>';
+}
+
+function render(kw){
+  const k=(kw||'').trim().toLowerCase();
+  const hits=PROPOSALS.filter(p=>{
+    if(!k) return true;
+    return [p.name,p.unit,p.client,p.date,p.no].join(' ').toLowerCase().includes(k);
+  });
+  if(!PROPOSALS.length){
+    list.innerHTML='<p class="empty">暂无提案，把新项目告诉我即可加入索引。</p>';
+    return;
+  }
+  if(!hits.length){
+    list.innerHTML='<p class="hint">没有找到「'+kw+'」，换个项目名、房号或客户试试。</p>';
+    return;
+  }
+  list.innerHTML='';
+  hits.forEach((p,i)=>{
     const a=document.createElement('a');
-    a.className='row'; a.href=p.href;
-    a.style.setProperty('--d',(0.14+i*0.07)+'s');
-    a.innerHTML=
-      '<span class="no">'+p.no+'</span>'+
-      '<span class="body">'+
-        '<span class="name">'+p.name+'</span>'+
-        '<span class="sub">'+p.unit+' ／ '+p.client+' ／ DESIGN PROPOSAL</span>'+
-      '</span>'+
-      '<span class="tags"><i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i></span>'+
-      '<span class="date">'+p.date+'</span>'+
-      '<span class="thumb" style="background-image:url('+p.cover+')"></span>'+
-      '<span class="go">查看提案<s></s></span>';
+    a.className='row in'; a.href=p.href;
+    a.style.setProperty('--d',(0.05+i*0.05)+'s');
+    a.innerHTML=rowHTML(p,i);
     list.appendChild(a);
+  });
+}
+
+render('');
+if(q){
+  q.addEventListener('input',()=>{
+    const v=q.value;
+    searchBox.classList.toggle('has',!!v);
+    render(v);
+  });
+  clearBtn.addEventListener('click',()=>{
+    q.value=''; searchBox.classList.remove('has'); render('');
+    q.focus();
   });
 }
 
