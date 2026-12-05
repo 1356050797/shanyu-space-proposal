@@ -172,6 +172,9 @@ body.ready .cover-title .row > span{transform:none}
 .cmp{position:relative;--p:52%;background:transparent;overflow:hidden;cursor:ew-resize;touch-action:pan-y}
 .cmp .frame{position:relative;height:clamp(380px,72vh,760px)}
 .cmp .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;user-select:none;-webkit-user-drag:none}
+/* 底层图只保留分割线左侧，避免两侧文字重叠 */
+.cmp .frame > img{clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:clip-path .08s linear}
+.cmp.drag .frame > img{transition:none}
 .cmp .clip{position:absolute;inset:0;clip-path:inset(0 0 0 var(--p));transition:clip-path .08s linear}
 .cmp.drag .clip{transition:none}
 .cmp .divider{position:absolute;top:0;bottom:0;left:var(--p);width:1px;background:rgba(35,34,32,.55);transition:left .08s linear;pointer-events:none}
@@ -544,9 +547,9 @@ body{overscroll-behavior-y:contain}
       <div class="cmp-wrap reveal" id="cmpWrap" style="--d:.12s">
         <div class="cmp" id="cmp" data-hover>
           <div class="frame">
-            <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bu5LbbJ3FolF7yxu9oNcxv0QnXX" alt="原始结构图" draggable="false">
+            <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ur5ebO49uoOkF1xaJPMc4fHxnqg" alt="原始结构图" draggable="false">
             <div class="clip">
-              <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JKxpbfzSwo78pHx2z37cAo0Tnud" alt="平面方案图" draggable="false">
+              <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nx3UbpNN4oGiPKxbLuCcdXpHn2b" alt="平面方案图" draggable="false">
             </div>
             <div class="divider"><span class="handle"><i></i><i></i></span></div>
             <input type="range" id="cmpRange" min="0" max="100" value="52" aria-label="对比原始结构与平面方案">
@@ -640,7 +643,7 @@ body{overscroll-behavior-y:contain}
   </div>
   <div class="pv-stage" id="pvStage">
     <div class="pv-canvas" id="pvCanvas">
-      <img id="pvImg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bu5LbbJ3FolF7yxu9oNcxv0QnXX" alt="方案图">
+      <img id="pvImg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ur5ebO49uoOkF1xaJPMc4fHxnqg" alt="方案图">
     </div>
   </div>
   <div class="pv-foot">
@@ -817,9 +820,9 @@ cmpBar.style.setProperty('--tp','52%');
 /* ================= 全屏 / 平面图 ================= */
 /* 方案对照数据：schemes 里可以继续追加「方案二 / 方案三…」 */
 const PLAN_DATA={
-  original:{label:'原始结构',en:'ORIGINAL',src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bu5LbbJ3FolF7yxu9oNcxv0QnXX'},
+  original:{label:'原始结构',en:'ORIGINAL',src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ur5ebO49uoOkF1xaJPMc4fHxnqg'},
   schemes:[
-    {label:'方案一',en:'SCHEME A',src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JKxpbfzSwo78pHx2z37cAo0Tnud'}
+    {label:'方案一',en:'SCHEME A',src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nx3UbpNN4oGiPKxbLuCcdXpHn2b'}
   ]
 };
 const ALL=[PLAN_DATA.original,...PLAN_DATA.schemes];
