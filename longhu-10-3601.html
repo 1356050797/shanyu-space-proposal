@@ -23,6 +23,7 @@
   --ease:cubic-bezier(.22,.68,0,1);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth}
 body{
   background:var(--paper);color:var(--ink);font-family:var(--sans);
@@ -208,6 +209,35 @@ body.ready .cover-title .row > span{transform:none}
 .info-list dt{color:var(--muted);letter-spacing:.18em;font-family:var(--latin);font-size:9px;align-self:center}
 .info-list dd{letter-spacing:.06em}
 
+
+/* ============ 多方案对照 ============ */
+.plan-tools{display:flex;justify-content:space-between;align-items:center;gap:14px 18px;flex-wrap:wrap;margin-top:clamp(26px,4vh,42px)}
+.plan-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.plan-tabs button{
+  font-family:var(--latin);font-size:9.5px;letter-spacing:.2em;padding:9px 15px;
+  border:1px solid var(--line);color:var(--muted);transition:color .35s,background .35s,border-color .35s;
+}
+.plan-tabs button:hover{color:var(--ink);border-color:rgba(35,34,32,.38)}
+.plan-tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.plan-mode{display:flex;align-items:center;gap:9px;margin-left:auto;font-family:var(--latin);font-size:9px;letter-spacing:.22em;color:var(--muted);transition:color .35s}
+.plan-mode i{display:block;width:22px;height:1px;background:currentColor;transition:width .45s var(--ease)}
+.plan-mode:hover{color:var(--ink)}
+.plan-mode:hover i{width:34px}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(16px,2.4vw,34px);margin-top:clamp(26px,4vh,44px)}
+.plan-grid figure{cursor:pointer;transition:opacity .4s}
+.plan-grid img{width:100%;height:auto;display:block}
+.plan-grid figcaption{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--latin);font-size:9px;letter-spacing:.2em;color:var(--muted)}
+.plan-grid figcaption span:first-child{color:var(--ink-soft)}
+.plan-grid figure:hover{opacity:.86}
+@media(max-width:640px){.plan-grid img{max-height:58vh;object-fit:contain}}
+@media (max-width:640px){
+  .plan-tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}
+  .plan-tabs::-webkit-scrollbar{display:none}
+  .plan-tabs button{flex:0 0 auto}
+  .pv-switch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .pv-switch::-webkit-scrollbar{display:none}
+  .pv-switch button{flex:0 0 auto;padding:8px 14px}
+}
 /* ============ 文件夹 ============ */
 #spaces{padding:clamp(60px,8vh,100px) 0 clamp(80px,12vh,140px)}
 .spaces-head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
@@ -504,7 +534,14 @@ body{overscroll-behavior-y:contain}
         </div>
       </div>
 
-      <div class="cmp-wrap reveal" style="--d:.12s">
+      <div class="plan-tools reveal" id="planTools" style="--d:.1s" hidden>
+        <div class="plan-tabs" id="planTabs"></div>
+        <button class="plan-mode" id="planMode" data-hover><span>并排查看</span><i></i></button>
+      </div>
+
+      <div class="plan-grid" id="planGrid" hidden></div>
+
+      <div class="cmp-wrap reveal" id="cmpWrap" style="--d:.12s">
         <div class="cmp" id="cmp" data-hover>
           <div class="frame">
             <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bu5LbbJ3FolF7yxu9oNcxv0QnXX" alt="原始结构图" draggable="false">
@@ -519,7 +556,7 @@ body{overscroll-behavior-y:contain}
         <div class="cmp-bar" id="cmpBar">
           <span>原始结构 ORIGINAL</span>
           <span class="track"><i id="cmpDot"></i></span>
-          <span>平面方案 PLAN</span>
+          <span id="cmpRightLabel">方案一 SCHEME A</span>
           <span class="hint">拖动对比 ／ 点击全屏</span>
         </div>
       </div>
@@ -765,7 +802,7 @@ cmp.addEventListener('pointerup',e=>{
   dragging=false; cmp.classList.remove('drag');
   if(!moved && cmpDown && Math.abs(e.clientX-cmpDown.x)<8 && Math.abs(e.clientY-cmpDown.y)<8){
     const p=currentP();
-    openPlan(e.clientX < cmp.getBoundingClientRect().left + cmp.getBoundingClientRect().width*p/100 ? 0 : 1);
+    openPlan(e.clientX < cmp.getBoundingClientRect().left + cmp.getBoundingClientRect().width*p/100 ? 0 : curScheme+1);
   }
   cmpDown=null; moved=false;
 });
@@ -778,10 +815,14 @@ cmpRange.addEventListener('input',()=>{
 cmpBar.style.setProperty('--tp','52%');
 
 /* ================= 全屏 / 平面图 ================= */
-const PLANS=[
-  {src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bu5LbbJ3FolF7yxu9oNcxv0QnXX'},
-  {src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JKxpbfzSwo78pHx2z37cAo0Tnud'}
-];
+/* 方案对照数据：schemes 里可以继续追加「方案二 / 方案三…」 */
+const PLAN_DATA={
+  original:{label:'原始结构',en:'ORIGINAL',src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bu5LbbJ3FolF7yxu9oNcxv0QnXX'},
+  schemes:[
+    {label:'方案一',en:'SCHEME A',src:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JKxpbfzSwo78pHx2z37cAo0Tnud'}
+  ]
+};
+const ALL=[PLAN_DATA.original,...PLAN_DATA.schemes];
 const planview=document.getElementById('planview'), pvStage=document.getElementById('pvStage'),
       pvCanvas=document.getElementById('pvCanvas'), pvImg=document.getElementById('pvImg'),
       pvZoomLabel=document.getElementById('pvZoomLabel');
@@ -837,9 +878,12 @@ function centerCanvas(){
 }
 pvCanvas.addEventListener('transitionend',e=>{ if(e.propertyName==='width') centerCanvas(); });
 function setPlan(i){
-  pvImg.src=PLANS[i].src;
+  pvImg.src=ALL[i].src;
   document.querySelectorAll('#pvSwitch button').forEach((b,k)=>b.classList.toggle('on',k===i));
 }
+/* 全屏顶部的方案切换按钮按数据生成 */
+document.getElementById('pvSwitch').innerHTML=ALL.map((p,i)=>
+  '<button data-p="'+i+'"'+(i===0?' class="on"':'')+' data-hover>'+p.label+'</button>').join('');
 function openPlan(i){
   setPlan(i);
   planview.classList.add('open'); planview.setAttribute('aria-hidden','false');
@@ -931,6 +975,60 @@ if(window.matchMedia('(pointer:coarse)').matches){
   const sl=document.querySelector('#spaces .lead');
   if(sl) sl.innerHTML='像翻开文件夹一样，逐个打开这些空间。<br>左右滑动浏览，点击任意文件夹进入完整图册。';
 }
+/* ================= 多方案对照 ================= */
+const planTools=document.getElementById('planTools'), planTabs=document.getElementById('planTabs'),
+      planMode=document.getElementById('planMode'), planGrid=document.getElementById('planGrid'),
+      cmpWrap=document.getElementById('cmpWrap'), cmpRightLabel=document.getElementById('cmpRightLabel'),
+      clipImg=document.querySelector('#cmp .clip img');
+let curScheme=0;
+
+function applyScheme(i,reset){
+  if(!PLAN_DATA.schemes.length) return;
+  curScheme=i;
+  const sc=PLAN_DATA.schemes[i];
+  const pre=new Image(); pre.src=sc.src;
+  clipImg.src=sc.src;
+  cmpRightLabel.textContent=sc.label+' '+sc.en;
+  if(planTabs.children.length) [...planTabs.children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  if(reset!==false){
+    cmp.style.setProperty('--p','52%'); cmpRange.value=52; cmpBar.style.setProperty('--tp','52%');
+  }
+}
+
+(function initSchemes(){
+  if(PLAN_DATA.schemes.length<2) return;   // 只有一个方案时保持原来的极简样式
+  planTools.hidden=false;
+  planTabs.innerHTML=PLAN_DATA.schemes.map((sc,i)=>
+    '<button data-i="'+i+'" data-hover'+(i===0?' class="on"':'')+'>'+sc.label+'</button>').join('');
+  planTabs.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    applyScheme(+b.dataset.i);
+  });
+  planTabs.addEventListener('pointerover',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const sc=PLAN_DATA.schemes[+b.dataset.i]; if(sc){ const im=new Image(); im.src=sc.src; }
+  });
+  planGrid.innerHTML=ALL.map((p,i)=>
+    '<figure data-i="'+i+'"><img src="'+p.src+'" alt="'+p.label+'" loading="lazy">'+
+    '<figcaption><span>'+p.label+'</span><span>'+p.en+'</span></figcaption></figure>').join('');
+  planGrid.addEventListener('click',e=>{
+    const f=e.target.closest('figure'); if(f) openPlan(+f.dataset.i);
+  });
+  planMode.addEventListener('click',()=>{
+    const toGrid=planGrid.hidden;
+    planGrid.hidden=!toGrid;
+    cmpWrap.hidden=toGrid;
+    planTabs.hidden=toGrid;
+    planMode.querySelector('span').textContent=toGrid?'叠放对比':'并排查看';
+    requestAnimationFrame(()=>{
+      const y=planTools.getBoundingClientRect().top+window.scrollY-100;
+      window.scrollTo({top:Math.max(0,y),behavior:'auto'});
+    });
+  });
+  const lead=document.querySelector('#layout .lead');
+  if(lead) lead.innerHTML='同一套房子，'+PLAN_DATA.schemes.length+' 种布局可能。<br>点击切换方案，拖动圆点与原始结构对照；也可以并排同时看。';
+})();
+
 /* 首次交互自动全屏（浏览器限制需用户手势） */
 let fsTried=false;
 function autoFS(){
