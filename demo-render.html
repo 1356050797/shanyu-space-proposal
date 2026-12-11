@@ -41,10 +41,10 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
   display:flex;flex-direction:column;justify-content:center;padding-bottom:clamp(24px,4vh,40px)}
 
 /* 标题 */
-.head{padding:clamp(18px,3vh,34px) 0 clamp(22px,3.6vh,36px);border-bottom:1px solid var(--line)}
+.head{padding:clamp(12px,2.2vh,26px) 0 clamp(18px,2.8vh,28px);border-bottom:1px solid var(--line)}
 .eyebrow{display:flex;align-items:center;gap:14px;font-family:var(--latin);font-size:9.5px;letter-spacing:.36em;color:var(--muted)}
 .eyebrow s{display:block;width:34px;height:1px;background:var(--line);text-decoration:none}
-.head h1{font-family:var(--serif);font-weight:300;font-size:clamp(28px,3.6vw,50px);line-height:1.2;letter-spacing:.03em;margin:16px 0 0;display:flex;align-items:baseline;gap:clamp(10px,1.6vw,20px);flex-wrap:wrap}
+.head h1{font-family:var(--serif);font-weight:300;font-size:clamp(26px,3.2vw,44px);line-height:1.2;letter-spacing:.03em;margin:12px 0 0;display:flex;align-items:baseline;gap:clamp(10px,1.6vw,20px);flex-wrap:wrap}
 .head h1 em{font-style:normal;font-size:.54em;letter-spacing:.24em;font-family:var(--latin);color:var(--accent);font-weight:300}
 .head .sub{display:flex;gap:clamp(14px,2.4vw,30px);flex-wrap:wrap;margin-top:12px;
   font-family:var(--latin);font-size:9px;letter-spacing:.26em;color:var(--muted)}
@@ -53,9 +53,9 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 
 /* 空间卡 */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.6vw,40px) clamp(16px,2.2vw,34px);
-  padding:clamp(26px,4.2vh,46px) 0 clamp(10px,2vh,20px)}
+  padding:clamp(18px,2.6vh,30px) 0 clamp(6px,1.2vh,14px)}
 .card{position:relative;display:block;width:100%;text-align:left;transform-origin:center}
-.stack{display:block;position:relative;aspect-ratio:16/10;margin-bottom:14px}
+.stack{display:block;position:relative;aspect-ratio:16/9;margin-bottom:12px}
 .stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--paper-deep);
   transition:transform .7s var(--ease),opacity .7s var(--ease),box-shadow .7s var(--ease);will-change:transform}
 .stack img.l3{transform:translate(16px,12px) rotate(2.6deg) scale(.95);opacity:.5}
@@ -64,7 +64,7 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .card:hover .l3{transform:translate(24px,18px) rotate(3.8deg) scale(.95);opacity:.62}
 .card:hover .l2{transform:translate(12px,9px) rotate(1.9deg) scale(.975);opacity:.88}
 .card:hover .l1{box-shadow:0 18px 42px rgba(35,34,32,.16)}
-.card .cap{display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--line);padding-top:11px}
+.card .cap{display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--line);padding-top:9px}
 .card .cap .no{font-family:var(--latin);font-size:9px;letter-spacing:.24em;color:var(--muted)}
 .card .cap b{font-family:var(--serif);font-size:clamp(15px,1.3vw,18px);font-weight:400;letter-spacing:.08em}
 .card .cap .en{font-family:var(--latin);font-size:8px;letter-spacing:.24em;color:var(--muted)}
