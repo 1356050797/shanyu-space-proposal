@@ -82,6 +82,7 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
   opacity:0;pointer-events:none;transition:opacity .3s;
 }
 .search.has .clear{opacity:1;pointer-events:auto}
+.search.hide{display:none}
 .search .clear:hover{color:var(--ink)}
 .list .hint{padding:34px 0;color:var(--muted);font-size:12px;letter-spacing:.14em}
 
@@ -170,6 +171,17 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
   padding:60px 0;color:var(--muted);font-size:12px;letter-spacing:.14em;
 }
 
+/* 空状态 */
+.empty-state{
+  padding:clamp(26px,4vh,44px) 0 clamp(56px,8vh,88px);
+  display:flex;flex-direction:column;align-items:flex-start;gap:14px;
+  border-bottom:1px solid var(--line);
+}
+.empty-state .es-line{display:block;width:46px;height:1px;background:var(--line);margin-bottom:6px}
+.empty-state .es-t{font-family:var(--serif);font-size:clamp(20px,2.2vw,28px);font-weight:300;letter-spacing:.06em;color:var(--ink)}
+.empty-state .es-s{font-size:12.5px;letter-spacing:.06em;color:var(--muted);line-height:2}
+.empty-state .es-en{font-family:var(--latin);font-size:8.5px;letter-spacing:.3em;color:var(--muted);opacity:.75}
+
 /* 页脚 */
 .foot{
   display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
@@ -218,8 +230,8 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
 
     <div class="switch reveal" id="switch" style="--d:.16s" role="tablist" aria-label="报告分类">
       <span class="pill" id="pill"></span>
-      <button type="button" data-cat="proposal" class="on" role="tab" aria-selected="true">方案汇报<b>03</b></button>
-      <button type="button" data-cat="render" role="tab" aria-selected="false">效果图<b>02</b></button>
+      <button type="button" data-cat="proposal" class="on" role="tab" aria-selected="true">方案汇报<b data-cnt="proposal">03</b></button>
+      <button type="button" data-cat="render" role="tab" aria-selected="false">效果图<b data-cnt="render"></b></button>
     </div>
 
     <div class="search reveal" id="search" style="--d:.22s">
@@ -279,37 +291,17 @@ const PROPOSALS = [
   }
 ];
 
-/* ================= 效果图清单（新分类） =================
+/* ================= 效果图清单（新分类，暂时留空） =================
    新增一个：在数组里加一条，并把对应的 render 页面放到同目录
    字段：name 项目 / unit 房号 / client 客户 / date 日期
         rooms 空间数 / shots 效果图张数 / href 页面 / cover 封面图
+   注意：方案汇报里已有的项目不要再重复放进来，两个分类互不重叠
 ============================================ */
-const RENDERS = [
-  {
-    name:'龙湖 · 春江名城',
-    unit:'10-3601',
-    client:'林总',
-    date:'2026 . 12',
-    rooms:5,
-    shots:21,
-    href:'longhu-10-3601-render.html',
-    cover:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KNpTbhTZ9o4fnwxqnZdctyDxnye'
-  },
-  {
-    name:'五矿 · 万境水岸花园',
-    unit:'21-1601',
-    client:'林小姐',
-    date:'2026 . 09',
-    rooms:6,
-    shots:11,
-    href:'wukuang-21-1601-render.html',
-    cover:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EWorbhHcnoxGuKxLenacBIc5n8e'
-  }
-];
+const RENDERS = [];
 
 const CATS = {
-  proposal:{list:PROPOSALS, tag:'DESIGN PROPOSAL', go:'查看提案', unit:'张参考图', lead:'每个项目一份独立页面，随时可以回看。'},
-  render:  {list:RENDERS,   tag:'RENDER REPORT',   go:'查看效果图', unit:'张效果图', lead:'同一批项目，只想看效果图时走这里。'}
+  proposal:{list:PROPOSALS, tag:'DESIGN PROPOSAL', go:'查看提案', lead:'每个项目一份独立页面，随时可以回看。'},
+  render:  {list:RENDERS,   tag:'RENDER REPORT',   go:'查看效果图', lead:'只看图的项目放这里，和方案汇报不重叠。'}
 };
 let cat='proposal';
 
@@ -350,9 +342,15 @@ function paint(kw){
     return [p.name,p.unit,p.client,p.date].join(' ').toLowerCase().includes(k);
   });
 
-  cnt.textContent=pad(all.length);
+  cnt.textContent=all.length?pad(all.length):'—';
+  searchBox.classList.toggle('hide', !all.length);
   if(!all.length){
-    list.innerHTML='<p class="empty">这个分类还没有内容，把新项目告诉我即可加入。</p>';
+    list.innerHTML='<div class="empty-state">'+
+      '<span class="es-line"></span>'+
+      '<p class="es-t">效果图，还在整理。</p>'+
+      '<p class="es-s">图做好了会放在这里，过些时候回来看看。</p>'+
+      '<span class="es-en">RENDERS COMING SOON</span>'+
+    '</div>';
     return;
   }
   if(!hits.length){
@@ -376,6 +374,8 @@ function syncPill(){
     const sel=b===on;
     b.classList.toggle('on',sel);
     b.setAttribute('aria-selected',sel?'true':'false');
+    const n=CATS[b.dataset.cat].list.length, nb=b.querySelector('b');
+    if(nb) nb.textContent=n?pad(n):'';
   });
   pill.style.width=on.offsetWidth+'px';
   pill.style.transform='translateX('+on.offsetLeft+'px)';
@@ -388,7 +388,7 @@ function setCat(next,animate){
 
   cnt.classList.add('flip');
   document.getElementById('barLabel').textContent = cat==='render' ? 'RENDER INDEX' : 'PROPOSAL INDEX';
-  setTimeout(()=>{ cnt.textContent=pad(CATS[cat].list.length); cnt.classList.remove('flip'); },280);
+  setTimeout(()=>{ cnt.textContent=CATS[cat].list.length?pad(CATS[cat].list.length):'—'; cnt.classList.remove('flip'); },280);
 
   q.value=''; searchBox.classList.remove('has');
   syncPill();
