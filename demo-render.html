@@ -55,7 +55,7 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.6vw,40px) clamp(16px,2.2vw,34px);
   padding:clamp(26px,4.2vh,46px) 0 clamp(10px,2vh,20px)}
 .card{position:relative;display:block;width:100%;text-align:left;transform-origin:center}
-.stack{position:relative;aspect-ratio:4/3;margin-bottom:14px}
+.stack{display:block;position:relative;aspect-ratio:4/3;margin-bottom:14px}
 .stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--paper-deep);
   transition:transform .7s var(--ease),opacity .7s var(--ease),box-shadow .7s var(--ease);will-change:transform}
 .stack img.l3{transform:translate(11px,9px) rotate(2.4deg) scale(.955);opacity:.5}
