@@ -188,10 +188,58 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 @media(prefers-reduced-motion:reduce){
   *{transition-duration:.01ms !important;animation-duration:.01ms !important}
 }
+
+/* ================= 手机端动效与光效 ================= */
+.bar,main,.foot{position:relative;z-index:2}
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.4s var(--ease);
+  overflow:hidden}
+body.m .ambient{opacity:1}
+.ambient i{position:absolute;display:block;border-radius:50%;filter:blur(38px)}
+.ambient i:nth-child(1){width:78vw;height:78vw;left:-26vw;top:-6vh;
+  background:radial-gradient(circle,rgba(206,175,136,.42),rgba(206,175,136,0) 66%);
+  animation:drift1 24s ease-in-out infinite alternate}
+.ambient i:nth-child(2){width:64vw;height:64vw;right:-24vw;top:34vh;
+  background:radial-gradient(circle,rgba(255,238,209,.62),rgba(255,238,209,0) 68%);
+  animation:drift2 31s ease-in-out infinite alternate}
+.ambient i:nth-child(3){width:52vw;height:52vw;left:12vw;bottom:-14vh;
+  background:radial-gradient(circle,rgba(180,158,132,.3),rgba(180,158,132,0) 70%);
+  animation:drift3 27s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(9vw,6vh,0) scale(1.14)}}
+@keyframes drift2{from{transform:translate3d(0,0,0) scale(1.06)}to{transform:translate3d(-8vw,-5vh,0) scale(.94)}}
+@keyframes drift3{from{transform:translate3d(0,0,0) scale(.96)}to{transform:translate3d(6vw,-7vh,0) scale(1.1)}}
+
+/* 卡片进入视口：轻浮起 + 微光扫过 */
+body.m .stack img.l3{transform:translate(9px,7px) rotate(2deg) scale(.965);opacity:.55}
+body.m .stack img.l2{transform:translate(4.5px,3.5px) rotate(.9deg) scale(.985);opacity:.82}
+body.m .card{opacity:0;transform:translateY(18px);
+  transition:opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s)}
+body.m .card.in{opacity:1;transform:none}
+body.m .card.in .stack img.l1{animation:lift .9s var(--ease) var(--d,0s) both}
+@keyframes lift{0%{box-shadow:0 4px 12px rgba(35,34,32,.06)}60%{box-shadow:0 22px 46px rgba(154,117,84,.24)}100%{box-shadow:0 14px 34px rgba(35,34,32,.12)}}
+body.m .card .stack::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:linear-gradient(112deg,transparent 36%,rgba(255,250,240,.72) 50%,transparent 64%);
+  opacity:0;transform:translateX(-46%)}
+body.m .card.pop .stack::after{animation:sheen .95s var(--ease)}
+@keyframes sheen{0%{opacity:0;transform:translateX(-46%)}22%{opacity:.85}100%{opacity:0;transform:translateX(46%)}}
+
+/* 拖动对比：暖光分隔线 + 呼吸光圈 + 上手提示扫动 */
+.cmp .divider{box-shadow:0 0 12px rgba(154,117,84,.38)}
+.cmp .handle::after{content:"";position:absolute;inset:-1px;border-radius:50%;
+  border:1px solid rgba(154,117,84,.55);opacity:0}
+body.m .cmp .handle::after{animation:halo 2.8s var(--ease) infinite}
+@keyframes halo{0%{opacity:.7;transform:scale(1)}70%{opacity:0;transform:scale(1.55)}100%{opacity:0;transform:scale(1.55)}}
+body.m .cmp.hinting .handle{transform:translate(-50%,-50%) scale(1.1)}
+
+/* 弹窗：开灯效果 */
+body.m .win{animation:lampIn .6s var(--ease)}
+@keyframes lampIn{0%{opacity:0;transform:scale(.965);filter:brightness(.86)}60%{opacity:1;transform:scale(1.006);filter:brightness(1.04)}100%{transform:scale(1);filter:brightness(1)}}
+body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
+@keyframes imgIn{0%{opacity:0;filter:brightness(.8) saturate(.9);transform:scale(1.015)}100%{opacity:1;filter:none;transform:scale(1)}}
 </style>
 </head>
 <body>
 <div class="grain"></div>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="bar">
   <div class="left">
@@ -313,6 +361,58 @@ function build(){
   }).join('');
 }
 build();
+
+/* ================= 手机端动效 ================= */
+const isPhone=()=>matchMedia('(max-width:680px)').matches;
+if(isPhone()){
+  document.body.classList.add('m');
+
+  /* 卡片滚动进入视口 */
+  const io=new IntersectionObserver(es=>{
+    es.forEach(en=>{
+      if(!en.isIntersecting)return;
+      en.target.classList.add('in');
+      io.unobserve(en.target);
+    });
+  },{threshold:.16,rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.card').forEach((c,i)=>{
+    c.style.setProperty('--d',((i%3)*.08).toFixed(2)+'s');
+    io.observe(c);
+  });
+
+  /* 对比块首次出现时自动演示一次拖动，再回到 52% */
+  let hintDone=false;
+  const cmpEl=document.getElementById('cmp');
+  const io2=new IntersectionObserver(es=>{
+    es.forEach(en=>{
+      if(!en.isIntersecting||hintDone)return;
+      hintDone=true; io2.disconnect();
+      setTimeout(()=>{
+        cmpEl.classList.add('hinting');
+        const from=52,to=68,t0=performance.now(),dur=760;
+        const tick=t=>{
+          const k=Math.min(1,(t-t0)/dur);
+          const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+          setP(from+(to-from)*e);
+          if(k<1)requestAnimationFrame(tick);
+          else setTimeout(()=>{
+            const t1=performance.now();
+            const back=x=>{
+              const kk=Math.min(1,(x-t1)/620);
+              const ee=kk<.5?2*kk*kk:1-Math.pow(-2*kk+2,2)/2;
+              setP(to-(to-from)*ee);
+              if(kk<1)requestAnimationFrame(back);
+              else setTimeout(()=>cmpEl.classList.remove('hinting'),260);
+            };
+            requestAnimationFrame(back);
+          },260);
+        };
+        requestAnimationFrame(tick);
+      },700);
+    });
+  },{threshold:.4});
+  io2.observe(cmpEl);
+}
 
 /* 图纸拖动对比 */
 const cmp=document.getElementById('cmp'),cmpRange=document.getElementById('cmpRange'),cmpDot=document.getElementById('cmpDot');
