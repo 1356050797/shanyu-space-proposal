@@ -41,7 +41,19 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
   display:flex;flex-direction:column;justify-content:center;padding-bottom:clamp(24px,4vh,40px)}
 
 /* 标题 */
-.head{padding:clamp(12px,2.2vh,26px) 0 clamp(18px,2.8vh,28px);border-bottom:1px solid var(--line)}
+.head{padding:clamp(12px,2.2vh,26px) 0 clamp(18px,2.8vh,28px);border-bottom:1px solid var(--line);
+  display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(16px,3vw,34px);flex-wrap:wrap}
+.head .txt{min-width:0}
+.head .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:4px}
+.pano{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);
+  padding:9px 16px 9px 14px;font-size:11.5px;letter-spacing:.14em;color:var(--ink-soft);
+  transition:background .4s var(--ease),border-color .4s var(--ease),color .4s var(--ease)}
+.pano i{font-style:normal;font-family:var(--latin);font-size:9px;letter-spacing:.1em;color:var(--accent);transition:color .4s}
+.pano s{display:block;width:18px;height:1px;background:currentColor;text-decoration:none;transition:width .5s var(--ease)}
+.pano:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pano:hover i{color:rgba(247,244,239,.72)}
+.pano:hover s{width:28px}
+.pano.nolink{cursor:default}
 .eyebrow{display:flex;align-items:center;gap:14px;font-family:var(--latin);font-size:9.5px;letter-spacing:.36em;color:var(--muted)}
 .eyebrow s{display:block;width:34px;height:1px;background:var(--line);text-decoration:none}
 .head h1{font-family:var(--serif);font-weight:300;font-size:clamp(26px,3.2vw,44px);line-height:1.2;letter-spacing:.03em;margin:12px 0 0;display:flex;align-items:baseline;gap:clamp(10px,1.6vw,20px);flex-wrap:wrap}
@@ -124,6 +136,9 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
   .stack{aspect-ratio:16/10}
   .bar .meta{display:none}
   .head h1{font-size:26px}
+  .head{padding-bottom:14px}
+  .head .tools{width:100%;padding-bottom:0;margin-top:14px}
+  .pano{padding:8px 14px 8px 12px;font-size:11px}
   .win{max-height:92svh}
   .win .pic{flex:1}
   .modal{padding:0}
@@ -147,12 +162,19 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 
 <main>
   <section class="head">
-    <p class="eyebrow"><s></s>RENDER REPORT · 示例</p>
-    <h1>自建别墅<em>效果图</em></h1>
-    <div class="sub">
-      <span><s></s>示例 · 三层／业主</span>
-      <span><s></s>6 处空间 · 12 张</span>
-      <span><s></s>2026 . 12</span>
+    <div class="txt">
+      <p class="eyebrow"><s></s>RENDER REPORT · 示例</p>
+      <h1>自建别墅<em>效果图</em></h1>
+      <div class="sub">
+        <span><s></s>示例 · 三层／业主</span>
+        <span><s></s>6 处空间 · 12 张</span>
+        <span><s></s>2026 . 12</span>
+      </div>
+    </div>
+    <div class="tools">
+      <a class="pano" id="pano" href="#" target="_blank" rel="noopener">
+        <i>720°</i><span>全景漫游</span><s></s>
+      </a>
     </div>
   </section>
   <section class="grid" id="grid"></section>
@@ -188,6 +210,9 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 </div>
 
 <script>
+/* 720° 全景地址：把做好的全景网站链接填进下面这行引号里即可 */
+const PANO_URL='';
+
 const ROOMS=[
   {name:'客厅',     en:'LIVING',    imgs:['./demo/r01.jpg','./demo/r02.jpg']},
   {name:'工作区',   en:'STUDY',     imgs:['./demo/r03.jpg','./demo/r04.jpg']},
@@ -198,6 +223,17 @@ const ROOMS=[
 ];
 const pad=n=>String(n).padStart(2,'0');
 const grid=document.getElementById('grid');
+
+/* 720 全景按钮 */
+const pano=document.getElementById('pano');
+if(PANO_URL){
+  pano.href=PANO_URL;
+}else{
+  pano.href='javascript:void(0)';
+  pano.classList.add('nolink');
+  pano.removeAttribute('target');
+  pano.addEventListener('click',e=>e.preventDefault());
+}
 
 grid.innerHTML=ROOMS.map((r,i)=>{
   const layers=[0,1,2].map(k=>{
