@@ -54,6 +54,22 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .pano:hover i{color:rgba(247,244,239,.72)}
 .pano:hover s{width:28px}
 .pano.nolink{cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);padding:3px;gap:2px}
+.seg button{padding:6px 14px;font-size:11.5px;letter-spacing:.14em;color:var(--muted);
+  transition:background .4s var(--ease),color .4s var(--ease)}
+.seg button b{font-family:var(--latin);font-size:8.5px;font-weight:400;letter-spacing:.08em;margin-left:5px;opacity:.7}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.seg button.on b{opacity:.62}
+
+/* 图纸卡 */
+.grid.swap .card{opacity:0;transform:translateY(8px)}
+.grid .card{transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.card.flat .stack{aspect-ratio:4/3;background:var(--paper-deep);border:1px solid rgba(35,34,32,.07)}
+.card.flat .stack img{position:static;inset:auto;width:100%;height:100%;object-fit:contain;background:none;box-shadow:none}
+.card.flat:hover .stack{border-color:rgba(35,34,32,.16)}
+.card.flat .cap b{font-size:clamp(16px,1.5vw,20px)}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.win.single #wPrev,.win.single #wNext,.win.single .dots,.win.single .cnt{display:none}
 .eyebrow{display:flex;align-items:center;gap:14px;font-family:var(--latin);font-size:9.5px;letter-spacing:.36em;color:var(--muted)}
 .eyebrow s{display:block;width:34px;height:1px;background:var(--line);text-decoration:none}
 .head h1{font-family:var(--serif);font-weight:300;font-size:clamp(26px,3.2vw,44px);line-height:1.2;letter-spacing:.03em;margin:12px 0 0;display:flex;align-items:baseline;gap:clamp(10px,1.6vw,20px);flex-wrap:wrap}
@@ -163,15 +179,19 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 <main>
   <section class="head">
     <div class="txt">
-      <p class="eyebrow"><s></s>RENDER REPORT · 示例</p>
-      <h1>自建别墅<em>效果图</em></h1>
+      <p class="eyebrow"><s></s><span id="eyebrow">RENDER REPORT · 示例</span></p>
+      <h1>自建别墅<em id="h1em">效果图</em></h1>
       <div class="sub">
         <span><s></s>示例 · 三层／业主</span>
-        <span><s></s>6 处空间 · 12 张</span>
+        <span><s></s><span id="subCount">6 处空间 · 12 张</span></span>
         <span><s></s>2026 . 12</span>
       </div>
     </div>
     <div class="tools">
+      <div class="seg" id="seg">
+        <button class="on" data-view="render">效果图<b>6</b></button>
+        <button data-view="plan">图纸<b>2</b></button>
+      </div>
       <a class="pano" id="pano" href="#" target="_blank" rel="noopener">
         <i>720°</i><span>全景漫游</span><s></s>
       </a>
@@ -224,6 +244,14 @@ const ROOMS=[
 const pad=n=>String(n).padStart(2,'0');
 const grid=document.getElementById('grid');
 
+/* 图纸：原始结构 / 平面方案 */
+const PLANS=[
+  {name:'原始结构', en:'BASE PLAN',  imgs:['./demo/base.png']},
+  {name:'平面方案', en:'FLOOR PLAN', imgs:['./demo/plan.png']}
+];
+
+let DATA=ROOMS, view='render';
+
 /* 720 全景按钮 */
 const pano=document.getElementById('pano');
 if(PANO_URL){
@@ -235,18 +263,45 @@ if(PANO_URL){
   pano.addEventListener('click',e=>e.preventDefault());
 }
 
-grid.innerHTML=ROOMS.map((r,i)=>{
-  const layers=[0,1,2].map(k=>{
-    const src=r.imgs[Math.min(k,r.imgs.length-1)];
-    const cls=k===0?'l1':(k===1?'l2':'l3');
-    return '<img class="'+cls+'" src="'+src+'" alt="'+r.name+' 效果图" loading="'+(k===0?'eager':'lazy')+'" decoding="async">';
-  }).reverse().join('');
-  return '<button class="card" data-i="'+i+'">'+
-    '<span class="stack">'+layers+'</span>'+
-    '<span class="cap"><span class="no">'+pad(i+1)+'</span><b>'+r.name+'</b>'+
-      '<span class="en">'+r.en+'</span><span class="n">'+r.imgs.length+' 张 ›</span></span>'+
-  '</button>';
-}).join('');
+function build(){
+  const flat = view==='plan';
+  grid.className = 'grid'+(flat?' two':'');
+  grid.innerHTML=DATA.map((r,i)=>{
+    let inner;
+    if(flat){
+      inner='<span class="stack"><img src="'+r.imgs[0]+'" alt="'+r.name+'" decoding="async"></span>';
+    }else{
+      const layers=[0,1,2].map(k=>{
+        const src=r.imgs[Math.min(k,r.imgs.length-1)];
+        const cls=k===0?'l1':(k===1?'l2':'l3');
+        return '<img class="'+cls+'" src="'+src+'" alt="'+r.name+' 效果图" loading="'+(k===0?'eager':'lazy')+'" decoding="async">';
+      }).reverse().join('');
+      inner='<span class="stack">'+layers+'</span>';
+    }
+    return '<button class="card'+(flat?' flat':'')+'" data-i="'+i+'">'+
+      inner+
+      '<span class="cap"><span class="no">'+pad(i+1)+'</span><b>'+r.name+'</b>'+
+        '<span class="en">'+r.en+'</span>'+
+        '<span class="n">'+(flat?'点击放大 ›':r.imgs.length+' 张 ›')+'</span></span>'+
+    '</button>';
+  }).join('');
+}
+build();
+
+/* 视图切换 */
+const seg=document.getElementById('seg');
+seg.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.classList.contains('on'))return;
+  const next=b.dataset.view;
+  if(next===view)return;
+  [...seg.children].forEach(x=>x.classList.toggle('on',x===b));
+  view=next; DATA=(view==='plan')?PLANS:ROOMS;
+  document.getElementById('eyebrow').textContent = view==='plan'?'BASE PLAN · 示例':'RENDER REPORT · 示例';
+  document.getElementById('h1em').textContent = view==='plan'?'图纸':'效果图';
+  document.getElementById('subCount').textContent = view==='plan'?'原始结构 · 平面方案':'6 处空间 · 12 张';
+  grid.classList.add('swap');
+  setTimeout(()=>{build();requestAnimationFrame(()=>grid.classList.remove('swap'));},180);
+});
 
 const modal=document.getElementById('modal'),wImg=document.getElementById('wImg'),
       wTitle=document.getElementById('wTitle'),wEn=document.getElementById('wEn'),
@@ -255,7 +310,7 @@ const modal=document.getElementById('modal'),wImg=document.getElementById('wImg'
 let rm=0,ri=0;
 
 function draw(){
-  const r=ROOMS[rm];
+  const r=DATA[rm];
   wNo.textContent=pad(rm+1);
   wTitle.textContent=r.name;
   wEn.textContent=r.en;
@@ -269,7 +324,8 @@ function draw(){
 }
 function openRoom(i){
   rm=i;ri=0;
-  const r=ROOMS[i];
+  const r=DATA[i];
+  document.querySelector('.win').classList.toggle('single',r.imgs.length<2);
   wDots.innerHTML=r.imgs.map((_,k)=>'<i data-k="'+k+'"></i>').join('');
   wImg.removeAttribute('src');
   draw();
@@ -281,7 +337,8 @@ function closeModal(){
   document.body.style.overflow='';
 }
 function step(d){
-  const n=ROOMS[rm].imgs.length;
+  const n=DATA[rm].imgs.length;
+  if(n<2)return;
   ri=(ri+d+n)%n;draw();
 }
 
