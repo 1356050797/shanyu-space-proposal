@@ -85,6 +85,39 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
 .search .clear:hover{color:var(--ink)}
 .list .hint{padding:34px 0;color:var(--muted);font-size:12px;letter-spacing:.14em}
 
+/* 分类切换 */
+.switch{
+  position:relative;display:inline-flex;align-items:center;gap:2px;
+  margin-top:clamp(22px,3.4vh,32px);padding:4px;
+  border:1px solid var(--line);border-radius:999px;background:rgba(237,231,220,.45);
+}
+.switch .pill{
+  position:absolute;left:0;top:4px;height:calc(100% - 8px);border-radius:999px;
+  background:var(--ink);z-index:0;
+  transition:transform .62s var(--ease),width .62s var(--ease);
+}
+.switch button{
+  position:relative;z-index:1;display:flex;align-items:center;gap:9px;white-space:nowrap;
+  padding:9px 20px;border-radius:999px;font-size:12px;letter-spacing:.14em;
+  color:var(--ink-soft);transition:color .45s var(--ease);
+}
+.switch button b{
+  font-family:var(--latin);font-weight:400;font-size:8.5px;letter-spacing:.16em;
+  opacity:.55;transition:opacity .45s;
+}
+.switch button.on{color:var(--paper)}
+.switch button.on b{opacity:.8}
+
+/* 切换动效 */
+.lead,.list{transition:opacity .34s var(--ease),transform .34s var(--ease)}
+.list{transform-origin:top center}
+.list.swap{opacity:0;transform:translateY(14px)}
+.lead.swap{opacity:0}
+.row{transition:opacity .9s var(--ease),transform .9s var(--ease),border-color .5s}
+.list.swap .row{transition:none}
+#cnt{display:inline-block;transition:transform .5s var(--ease),opacity .35s var(--ease)}
+#cnt.flip{transform:translateY(-7px);opacity:0}
+
 /* 索引列表 */
 .list{padding:clamp(10px,2vh,22px) 0 0}
 .row{
@@ -146,6 +179,8 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
 }
 
 @media (max-width:820px){
+  .switch{display:flex;width:100%;margin-top:20px}
+  .switch button{flex:1;justify-content:center;padding:9px 8px;font-size:11.5px;letter-spacing:.1em}
   .row{flex-wrap:wrap;gap:10px 14px;align-items:flex-start;padding:24px 0}
   .row .no{order:1;padding-top:8px;min-width:26px;font-size:10px}
   .row .body{order:2;flex:1 1 auto}
@@ -172,15 +207,22 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
 
 <header class="bar">
   <div class="brand"><span class="brandmark">山屿</span><span>SHANYU DESIGN</span></div>
-  <div class="en">PROPOSAL INDEX ／ <b id="cnt">01</b></div>
+  <div class="en"><span id="barLabel">PROPOSAL INDEX</span> ／ <b id="cnt">01</b></div>
 </header>
 
 <main>
   <section class="hero">
     <p class="eyebrow reveal"><s></s>ARCHIVE</p>
     <h1 class="reveal" style="--d:.06s">方案<em>索引</em></h1>
-    <p class="lead reveal" style="--d:.12s">每个项目一份独立页面，随时可以回看。</p>
-    <div class="search reveal" id="search" style="--d:.18s">
+    <p class="lead reveal" style="--d:.12s" id="lead">每个项目一份独立页面，随时可以回看。</p>
+
+    <div class="switch reveal" id="switch" style="--d:.16s" role="tablist" aria-label="报告分类">
+      <span class="pill" id="pill"></span>
+      <button type="button" data-cat="proposal" class="on" role="tab" aria-selected="true">方案汇报<b>03</b></button>
+      <button type="button" data-cat="render" role="tab" aria-selected="false">效果图<b>02</b></button>
+    </div>
+
+    <div class="search reveal" id="search" style="--d:.22s">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
       <input type="search" id="q" placeholder="搜索项目、房号或客户，如 春江 / 3601 / 林总" autocomplete="off" aria-label="搜索提案">
       <button class="clear" id="clear" type="button">清除</button>
@@ -237,33 +279,80 @@ const PROPOSALS = [
   }
 ];
 
-const list=document.getElementById('list');
-document.getElementById('cnt').textContent=String(PROPOSALS.length).padStart(2,'0');
+/* ================= 效果图清单（新分类） =================
+   新增一个：在数组里加一条，并把对应的 render 页面放到同目录
+   字段：name 项目 / unit 房号 / client 客户 / date 日期
+        rooms 空间数 / shots 效果图张数 / href 页面 / cover 封面图
+============================================ */
+const RENDERS = [
+  {
+    name:'龙湖 · 春江名城',
+    unit:'10-3601',
+    client:'林总',
+    date:'2026 . 12',
+    rooms:5,
+    shots:21,
+    href:'longhu-10-3601-render.html',
+    cover:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KNpTbhTZ9o4fnwxqnZdctyDxnye'
+  },
+  {
+    name:'五矿 · 万境水岸花园',
+    unit:'21-1601',
+    client:'林小姐',
+    date:'2026 . 09',
+    rooms:6,
+    shots:11,
+    href:'wukuang-21-1601-render.html',
+    cover:'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EWorbhHcnoxGuKxLenacBIc5n8e'
+  }
+];
+
+const CATS = {
+  proposal:{list:PROPOSALS, tag:'DESIGN PROPOSAL', go:'查看提案', unit:'张参考图', lead:'每个项目一份独立页面，随时可以回看。'},
+  render:  {list:RENDERS,   tag:'RENDER REPORT',   go:'查看效果图', unit:'张效果图', lead:'同一批项目，只想看效果图时走这里。'}
+};
+let cat='proposal';
+
+const list=document.getElementById('list'),
+      cnt=document.getElementById('cnt'),
+      lead=document.getElementById('lead'),
+      switchEl=document.getElementById('switch'),
+      pill=document.getElementById('pill'),
+      catBtns=[...switchEl.querySelectorAll('button')];
 
 const q=document.getElementById('q'),
       clearBtn=document.getElementById('clear'),
       searchBox=document.getElementById('search');
 
-function rowHTML(p,i){
-  return '<span class="no">'+p.no+'</span>'+
+function pad(n){return String(n).padStart(2,'0')}
+
+function rowHTML(p,i,cfg){
+  const no=pad(i+1);
+  const tags = cat==='render'
+    ? '<i>'+p.rooms+' 个空间</i><i>'+p.shots+' 张效果图</i>'
+    : '<i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i>';
+  return '<span class="no">'+no+'</span>'+
     '<span class="body">'+
       '<span class="name">'+p.name+'</span>'+
-      '<span class="sub">'+p.unit+' ／ '+p.client+' ／ DESIGN PROPOSAL</span>'+
+      '<span class="sub">'+p.unit+' ／ '+p.client+' ／ '+cfg.tag+'</span>'+
     '</span>'+
-    '<span class="tags"><i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i></span>'+
+    '<span class="tags">'+tags+'</span>'+
     '<span class="date">'+p.date+'</span>'+
     '<span class="thumb" style="background-image:url('+p.cover+')"></span>'+
-    '<span class="go">查看提案<s></s></span>';
+    '<span class="go">'+cfg.go+'<s></s></span>';
 }
 
-function render(kw){
+function paint(kw){
+  const cfg=CATS[cat], all=cfg.list;
   const k=(kw||'').trim().toLowerCase();
-  const hits=PROPOSALS.filter(p=>{
+  const hits=all.filter(p=>{
     if(!k) return true;
-    return [p.name,p.unit,p.client,p.date,p.no].join(' ').toLowerCase().includes(k);
+    return [p.name,p.unit,p.client,p.date].join(' ').toLowerCase().includes(k);
   });
-  if(!PROPOSALS.length){
-    list.innerHTML='<p class="empty">暂无提案，把新项目告诉我即可加入索引。</p>';
+
+  cnt.textContent=pad(all.length);
+  if(!all.length){
+    list.innerHTML='<p class="empty">这个分类还没有内容，把新项目告诉我即可加入。</p>';
     return;
   }
   if(!hits.length){
@@ -273,22 +362,67 @@ function render(kw){
   list.innerHTML='';
   hits.forEach((p,i)=>{
     const a=document.createElement('a');
-    a.className='row in'; a.href=p.href;
-    a.style.setProperty('--d',(0.05+i*0.05)+'s');
-    a.innerHTML=rowHTML(p,i);
+    a.className='row'; a.href=p.href;
+    a.style.setProperty('--d',(0.04+i*0.05)+'s');
+    a.innerHTML=rowHTML(p,i,cfg);
     list.appendChild(a);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>a.classList.add('in')));
   });
 }
 
-render('');
+function syncPill(){
+  const on=catBtns.find(b=>b.dataset.cat===cat);
+  catBtns.forEach(b=>{
+    const sel=b===on;
+    b.classList.toggle('on',sel);
+    b.setAttribute('aria-selected',sel?'true':'false');
+  });
+  pill.style.width=on.offsetWidth+'px';
+  pill.style.transform='translateX('+on.offsetLeft+'px)';
+}
+
+function setCat(next,animate){
+  if(next===cat){ syncPill(); return; }
+  cat=next;
+  const cfg=CATS[cat];
+
+  cnt.classList.add('flip');
+  document.getElementById('barLabel').textContent = cat==='render' ? 'RENDER INDEX' : 'PROPOSAL INDEX';
+  setTimeout(()=>{ cnt.textContent=pad(CATS[cat].list.length); cnt.classList.remove('flip'); },280);
+
+  q.value=''; searchBox.classList.remove('has');
+  syncPill();
+
+  if(!animate){ lead.textContent=cfg.lead; paint(''); return; }
+
+  lead.classList.add('swap');
+  list.classList.add('swap');
+  setTimeout(()=>{
+    lead.textContent=cfg.lead;
+    lead.classList.remove('swap');
+    paint('');
+    list.classList.remove('swap');
+  },240);
+}
+
+catBtns.forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat,true)));
+addEventListener('resize',syncPill);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(syncPill);
+addEventListener('load',syncPill);
+
+/* 首次进入 */
+cnt.textContent=pad(PROPOSALS.length);
+paint('');
+syncPill();
+
 if(q){
   q.addEventListener('input',()=>{
     const v=q.value;
     searchBox.classList.toggle('has',!!v);
-    render(v);
+    paint(v);
   });
   clearBtn.addEventListener('click',()=>{
-    q.value=''; searchBox.classList.remove('has'); render('');
+    q.value=''; searchBox.classList.remove('has'); paint('');
     q.focus();
   });
 }
@@ -296,7 +430,7 @@ if(q){
 const io=new IntersectionObserver(es=>{
   es.forEach(en=>{ if(en.isIntersecting) en.target.classList.add('in'); });
 },{threshold:.12});
-document.querySelectorAll('.reveal, .row').forEach(el=>io.observe(el));
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
 /* 返回页面时若从缓存恢复，直接显示 */
 window.addEventListener('pageshow',()=>{
