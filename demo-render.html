@@ -39,6 +39,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
   display:flex;flex-direction:column;justify-content:center;padding-bottom:clamp(24px,4vh,40px)}
+@media(max-height:820px){main{justify-content:flex-start}}
 
 /* 标题 */
 .head{padding:clamp(12px,2.2vh,26px) 0 clamp(18px,2.8vh,28px);border-bottom:1px solid var(--line);
@@ -54,21 +55,45 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .pano:hover i{color:rgba(247,244,239,.72)}
 .pano:hover s{width:28px}
 .pano.nolink{cursor:default}
-.seg{display:inline-flex;border:1px solid var(--line);padding:3px;gap:2px}
-.seg button{padding:6px 14px;font-size:11.5px;letter-spacing:.14em;color:var(--muted);
-  transition:background .4s var(--ease),color .4s var(--ease)}
-.seg button b{font-family:var(--latin);font-size:8.5px;font-weight:400;letter-spacing:.08em;margin-left:5px;opacity:.7}
-.seg button.on{background:var(--ink);color:var(--paper)}
-.seg button.on b{opacity:.62}
-
-/* 图纸卡 */
-.grid.swap .card{opacity:0;transform:translateY(8px)}
-.grid .card{transition:opacity .45s var(--ease),transform .45s var(--ease)}
-.card.flat .stack{aspect-ratio:4/3;background:var(--paper-deep);border:1px solid rgba(35,34,32,.07)}
-.card.flat .stack img{position:static;inset:auto;width:100%;height:100%;object-fit:contain;background:none;box-shadow:none}
-.card.flat:hover .stack{border-color:rgba(35,34,32,.16)}
-.card.flat .cap b{font-size:clamp(16px,1.5vw,20px)}
-.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 图纸拖动对比 */
+.plan-top{padding:clamp(16px,2.4vh,26px) 0 clamp(14px,2vh,22px);border-bottom:1px solid var(--line)}
+.plan-label{display:flex;align-items:center;gap:14px;font-family:var(--latin);
+  font-size:9px;letter-spacing:.3em;color:var(--muted);margin-bottom:clamp(10px,1.6vh,16px)}
+.plan-label s{display:block;width:26px;height:1px;background:var(--line);text-decoration:none}
+.cmp{position:relative;--p:52%;overflow:hidden;cursor:ew-resize;touch-action:pan-y;
+  width:min(760px,100%);margin:0 auto;border:1px solid rgba(35,34,32,.08);background:#FBF9F5}
+.cmp .frame{position:relative;aspect-ratio:24/17;height:auto;max-height:56vh}
+.cmp .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  user-select:none;-webkit-user-drag:none}
+.cmp .frame > img{clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:clip-path .08s linear}
+.cmp.drag .frame > img{transition:none}
+.cmp .clip{position:absolute;inset:0;clip-path:inset(0 0 0 var(--p));transition:clip-path .08s linear}
+.cmp.drag .clip{transition:none}
+.cmp .divider{position:absolute;top:0;bottom:0;left:var(--p);width:1px;background:rgba(35,34,32,.5);
+  transition:left .08s linear;pointer-events:none}
+.cmp.drag .divider{transition:none}
+.cmp .divider::before,.cmp .divider::after{content:"";position:absolute;left:-3px;width:7px;height:7px;
+  border:1px solid rgba(35,34,32,.5);border-radius:50%;background:var(--paper)}
+.cmp .divider::before{top:12px}
+.cmp .divider::after{bottom:12px}
+.cmp .handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:52px;height:52px;border-radius:50%;background:rgba(247,244,239,.95);
+  border:1px solid rgba(35,34,32,.32);display:flex;align-items:center;justify-content:center;gap:7px;
+  box-shadow:0 10px 28px rgba(35,34,32,.12);backdrop-filter:blur(4px);
+  transition:transform .4s var(--ease)}
+.cmp .handle i{display:block;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.cmp .handle i:first-child{border-right:5px solid rgba(35,34,32,.7)}
+.cmp .handle i:last-child{border-left:5px solid rgba(35,34,32,.7)}
+.cmp:hover .handle{transform:translate(-50%,-50%) scale(1.06)}
+.cmp-bar{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);margin-top:12px;
+  font-family:var(--latin);font-size:9px;letter-spacing:.26em;color:var(--muted);white-space:nowrap;
+  width:min(760px,100%);margin-left:auto;margin-right:auto}
+.cmp-bar .track{flex:1;height:1px;background:var(--line);position:relative;min-width:40px}
+.cmp-bar .track i{position:absolute;top:-2.5px;left:var(--tp,52%);width:6px;height:6px;margin-left:-3px;
+  border-radius:50%;background:var(--ink);transition:left .1s linear}
+.cmp-bar .hint{color:rgba(35,34,32,.4)}
+@media(max-width:680px){.cmp-bar{font-size:8px;letter-spacing:.16em;gap:10px}.cmp-bar .hint{display:none}}
+.cmp input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .win.single #wPrev,.win.single #wNext,.win.single .dots,.win.single .cnt{display:none}
 .eyebrow{display:flex;align-items:center;gap:14px;font-family:var(--latin);font-size:9.5px;letter-spacing:.36em;color:var(--muted)}
 .eyebrow s{display:block;width:34px;height:1px;background:var(--line);text-decoration:none}
@@ -179,24 +204,42 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 <main>
   <section class="head">
     <div class="txt">
-      <p class="eyebrow"><s></s><span id="eyebrow">RENDER REPORT · 示例</span></p>
-      <h1>自建别墅<em id="h1em">效果图</em></h1>
+      <p class="eyebrow"><s></s>RENDER REPORT · 示例</p>
+      <h1>自建别墅<em>效果图</em></h1>
       <div class="sub">
         <span><s></s>示例 · 三层／业主</span>
-        <span><s></s><span id="subCount">6 处空间 · 12 张</span></span>
+        <span><s></s>6 处空间 · 12 张</span>
         <span><s></s>2026 . 12</span>
       </div>
     </div>
     <div class="tools">
-      <div class="seg" id="seg">
-        <button class="on" data-view="render">效果图<b>6</b></button>
-        <button data-view="plan">图纸<b>2</b></button>
-      </div>
       <a class="pano" id="pano" href="#" target="_blank" rel="noopener">
         <i>720°</i><span>全景漫游</span><s></s>
       </a>
     </div>
   </section>
+
+  <section class="plan-top">
+    <div class="plan-label"><s></s>01 ／ 原始结构 · 平面方案<s></s></div>
+    <div class="cmp" id="cmp" data-hover>
+      <div class="frame">
+        <img src="./demo/base.png" alt="原始结构图" draggable="false">
+        <div class="clip">
+          <img src="./demo/plan.png" alt="平面方案图" draggable="false">
+        </div>
+        <div class="divider"><span class="handle"><i></i><i></i></span></div>
+        <input type="range" id="cmpRange" min="0" max="100" value="52" aria-label="对比原始结构与平面方案">
+      </div>
+    </div>
+    <div class="cmp-bar">
+      <span>原始结构 ORIGINAL</span>
+      <span class="track"><i id="cmpDot"></i></span>
+      <span>平面方案 PLAN</span>
+      <span class="hint">按住拖动对比</span>
+    </div>
+  </section>
+
+  <section class="plan-label" style="padding:clamp(16px,2.4vh,24px) 0 0"><s></s>02 ／ 空间效果图</section>
   <section class="grid" id="grid"></section>
 </main>
 
@@ -244,14 +287,6 @@ const ROOMS=[
 const pad=n=>String(n).padStart(2,'0');
 const grid=document.getElementById('grid');
 
-/* 图纸：原始结构 / 平面方案 */
-const PLANS=[
-  {name:'原始结构', en:'BASE PLAN',  imgs:['./demo/base.png']},
-  {name:'平面方案', en:'FLOOR PLAN', imgs:['./demo/plan.png']}
-];
-
-let DATA=ROOMS, view='render';
-
 /* 720 全景按钮 */
 const pano=document.getElementById('pano');
 if(PANO_URL){
@@ -264,44 +299,46 @@ if(PANO_URL){
 }
 
 function build(){
-  const flat = view==='plan';
-  grid.className = 'grid'+(flat?' two':'');
-  grid.innerHTML=DATA.map((r,i)=>{
-    let inner;
-    if(flat){
-      inner='<span class="stack"><img src="'+r.imgs[0]+'" alt="'+r.name+'" decoding="async"></span>';
-    }else{
-      const layers=[0,1,2].map(k=>{
-        const src=r.imgs[Math.min(k,r.imgs.length-1)];
-        const cls=k===0?'l1':(k===1?'l2':'l3');
-        return '<img class="'+cls+'" src="'+src+'" alt="'+r.name+' 效果图" loading="'+(k===0?'eager':'lazy')+'" decoding="async">';
-      }).reverse().join('');
-      inner='<span class="stack">'+layers+'</span>';
-    }
-    return '<button class="card'+(flat?' flat':'')+'" data-i="'+i+'">'+
-      inner+
+  grid.innerHTML=ROOMS.map((r,i)=>{
+    const layers=[0,1,2].map(k=>{
+      const src=r.imgs[Math.min(k,r.imgs.length-1)];
+      const cls=k===0?'l1':(k===1?'l2':'l3');
+      return '<img class="'+cls+'" src="'+src+'" alt="'+r.name+' 效果图" loading="'+(k===0?'eager':'lazy')+'" decoding="async">';
+    }).reverse().join('');
+    return '<button class="card" data-i="'+i+'">'+
+      '<span class="stack">'+layers+'</span>'+
       '<span class="cap"><span class="no">'+pad(i+1)+'</span><b>'+r.name+'</b>'+
-        '<span class="en">'+r.en+'</span>'+
-        '<span class="n">'+(flat?'点击放大 ›':r.imgs.length+' 张 ›')+'</span></span>'+
+        '<span class="en">'+r.en+'</span><span class="n">'+r.imgs.length+' 张 ›</span></span>'+
     '</button>';
   }).join('');
 }
 build();
 
-/* 视图切换 */
-const seg=document.getElementById('seg');
-seg.addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b||b.classList.contains('on'))return;
-  const next=b.dataset.view;
-  if(next===view)return;
-  [...seg.children].forEach(x=>x.classList.toggle('on',x===b));
-  view=next; DATA=(view==='plan')?PLANS:ROOMS;
-  document.getElementById('eyebrow').textContent = view==='plan'?'BASE PLAN · 示例':'RENDER REPORT · 示例';
-  document.getElementById('h1em').textContent = view==='plan'?'图纸':'效果图';
-  document.getElementById('subCount').textContent = view==='plan'?'原始结构 · 平面方案':'6 处空间 · 12 张';
-  grid.classList.add('swap');
-  setTimeout(()=>{build();requestAnimationFrame(()=>grid.classList.remove('swap'));},180);
+/* 图纸拖动对比 */
+const cmp=document.getElementById('cmp'),cmpRange=document.getElementById('cmpRange'),cmpDot=document.getElementById('cmpDot');
+let cmpDown=null, cmpDragging=false;
+function setP(v,bar){
+  v=Math.max(0,Math.min(100,v));
+  cmp.style.setProperty('--p',v+'%');
+  if(bar!==false) cmpRange.value=v;
+  cmpDot.style.setProperty('--tp',v+'%');
+}
+setP(52);
+cmp.addEventListener('pointerdown',e=>{
+  cmpDragging=true; cmpDown={x:e.clientX}; cmp.classList.add('drag');
+  cmp.setPointerCapture&&cmp.setPointerCapture(e.pointerId);
+  const r=cmp.getBoundingClientRect();
+  setP((e.clientX-r.left)/r.width*100);
 });
+cmp.addEventListener('pointermove',e=>{
+  if(!cmpDragging)return;
+  const r=cmp.getBoundingClientRect();
+  setP((e.clientX-r.left)/r.width*100);
+});
+function endDrag(){cmpDragging=false;cmpDown=null;cmp.classList.remove('drag');}
+cmp.addEventListener('pointerup',endDrag);
+cmp.addEventListener('pointercancel',endDrag);
+cmp.addEventListener('pointerleave',()=>{if(cmpDragging)endDrag();});
 
 const modal=document.getElementById('modal'),wImg=document.getElementById('wImg'),
       wTitle=document.getElementById('wTitle'),wEn=document.getElementById('wEn'),
@@ -310,7 +347,7 @@ const modal=document.getElementById('modal'),wImg=document.getElementById('wImg'
 let rm=0,ri=0;
 
 function draw(){
-  const r=DATA[rm];
+  const r=ROOMS[rm];
   wNo.textContent=pad(rm+1);
   wTitle.textContent=r.name;
   wEn.textContent=r.en;
@@ -324,7 +361,7 @@ function draw(){
 }
 function openRoom(i){
   rm=i;ri=0;
-  const r=DATA[i];
+  const r=ROOMS[i];
   document.querySelector('.win').classList.toggle('single',r.imgs.length<2);
   wDots.innerHTML=r.imgs.map((_,k)=>'<i data-k="'+k+'"></i>').join('');
   wImg.removeAttribute('src');
@@ -337,7 +374,7 @@ function closeModal(){
   document.body.style.overflow='';
 }
 function step(d){
-  const n=DATA[rm].imgs.length;
+  const n=ROOMS[rm].imgs.length;
   if(n<2)return;
   ri=(ri+d+n)%n;draw();
 }
