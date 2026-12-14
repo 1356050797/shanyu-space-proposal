@@ -206,6 +206,8 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .cover-title .row > span{display:block;transform:translateY(105%);transition:transform 1.4s var(--ease)}
 body.ready .cover-title .row > span{transform:none}
 .cover-title .row:nth-child(2) > span{transition-delay:.12s}
+.cover-title .unit{font-style:normal;font-size:.5em;font-weight:300;letter-spacing:.11em;
+  color:rgba(35,34,32,.6);margin-left:.24em;white-space:nowrap}
 .cover-sub{display:flex;align-items:flex-end;gap:clamp(18px,4vw,56px);flex-wrap:wrap;
   margin-top:clamp(16px,3.2vh,38px)}
 .cover-client{display:flex;align-items:center;gap:12px;font-size:12.5px;letter-spacing:.18em;
@@ -373,7 +375,7 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
   <div class="mid">
     <p class="tagline">RENDER REPORT ／ 效果图汇报</p>
     <h1 class="cover-title">
-      <span class="row"><span>华侨城 · 纯水岸</span></span>
+      <span class="row"><span>纯水岸 <em class="unit">4 栋 2303</em></span></span>
       <span class="row"><span>效果图</span></span>
     </h1>
     <div class="cover-sub">
@@ -709,6 +711,7 @@ modal.addEventListener('touchend',e=>{
   if(!srcs.length) return;
   const total=srcs.length;
   allEl.textContent=String(total).padStart(2,'0');
+  const t0=performance.now();
   let done=0, finished=false;
   bar.classList.add('on');
   const paint=()=>{
@@ -716,7 +719,9 @@ modal.addEventListener('touchend',e=>{
     numEl.textContent=String(done).padStart(2,'0');
     if(done>=total&&!finished){
       finished=true;
-      setTimeout(()=>{bar.classList.add('done');setTimeout(()=>bar.remove(),1000);},560);
+      /* 缓存命中时也会短暂露一下，至少停留 1.5s 才淡出 */
+      const wait=Math.max(0,1500-(performance.now()-t0))+560;
+      setTimeout(()=>{bar.classList.add('done');setTimeout(()=>bar.remove(),1000);},wait);
     }
   };
   paint();
