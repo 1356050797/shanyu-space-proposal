@@ -109,6 +109,8 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.6vw,40px) clamp(16px,2.2vw,34px);
   padding:clamp(18px,2.6vh,30px) 0 clamp(6px,1.2vh,14px)}
 .card{position:relative;display:block;width:100%;text-align:left;transform-origin:center}
+.grid.one{width:100%;max-width:1060px;margin:0 auto}
+.grid.one .stack{aspect-ratio:16/10}
 .stack{display:block;position:relative;aspect-ratio:4/3;margin-bottom:12px}
 .stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--paper-deep);
   transition:transform .7s var(--ease),opacity .7s var(--ease),box-shadow .7s var(--ease);will-change:transform}
@@ -415,7 +417,6 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 const PANO_URL='';
 
 const ROOMS=[
-  {name:'玄关', en:'FOYER', imgs:['./chunshuian/foyer-1.jpg','./chunshuian/foyer-2.jpg']},
   {name:'客厅', en:'LIVING', imgs:['./chunshuian/living-1.jpg','./chunshuian/living-2.jpg','./chunshuian/living-3.jpg']}
 ];
 const pad=n=>String(n).padStart(2,'0');
@@ -434,6 +435,7 @@ if(PANO_URL){
 
 function build(){
   if(ROOMS.length<=2) grid.style.gridTemplateColumns='repeat('+ROOMS.length+',minmax(0,1fr))';
+  if(ROOMS.length===1) grid.classList.add('one');
   grid.innerHTML=ROOMS.map((r,i)=>{
     const layers=[0,1,2].map(k=>{
       const src=r.imgs[Math.min(k,r.imgs.length-1)];
