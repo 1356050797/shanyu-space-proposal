@@ -466,8 +466,8 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
     <div class="plan-label"><s></s>01 ／ 原始结构 · 平面方案<s></s></div>
     <div class="cmp" id="cmp">
       <div class="frame">
-        <img src="./chunshuian/plan-original.png" alt="原始结构图" draggable="false" decoding="sync">
-        <div class="clip"><img src="./chunshuian/plan-scheme.png" alt="平面方案图" draggable="false" decoding="sync"></div>
+        <img data-local="./chunshuian/plan-original.png" alt="原始结构图" draggable="false" decoding="sync">
+        <div class="clip"><img data-local="./chunshuian/plan-scheme.png" alt="平面方案图" draggable="false" decoding="sync"></div>
         <div class="divider"><span class="handle"><i></i><i></i></span></div>
         <input type="range" id="cmpRange" min="0" max="100" value="52" aria-label="对比原始结构与平面方案">
       </div>
@@ -527,6 +527,12 @@ const ROOMS=[
   {name:'客房', en:'GUEST ROOM', imgs:['./chunshuian/guest-1.jpg']}
 ];
 const pad=n=>String(n).padStart(2,'0');
+
+/* 图片加速前缀：走代理可让国内打开快一些；加载失败会自动回落本站原图（不丢图）
+   想恢复成只走本站：把下面设成 ''
+   备选：https://fastly.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main */
+const IMG_BASE='https://gh-proxy.com/https://raw.githubusercontent.com/1356050797/shanyu-space-proposal/main';
+const imgURL=p=>IMG_BASE?IMG_BASE+p.replace(/^\./,''):p;
 const grid=document.getElementById('grid');
 
 /* 720 全景按钮 */
@@ -547,7 +553,7 @@ function build(){
     const layers=[0,1,2].map(k=>{
       const src=r.imgs[Math.min(k,r.imgs.length-1)];
       const cls=k===0?'l1':(k===1?'l2':'l3');
-      return '<img class="'+cls+'" src="'+src+'" alt="'+r.name+' 效果图" loading="'+(k===0?'eager':'lazy')+'" decoding="async">';
+      return '<img class="'+cls+'" src="'+imgURL(src)+'" data-local="'+src+'" alt="'+r.name+' 效果图" loading="'+(k===0?'eager':'lazy')+'" decoding="async">';
     }).reverse().join('');
     return '<button class="card" data-i="'+i+'">'+
       '<span class="stack">'+layers+'</span>'+
@@ -555,8 +561,26 @@ function build(){
         '<span class="en">'+r.en+'</span><span class="n">'+r.imgs.length+' 张 ›</span></span>'+
     '</button>';
   }).join('');
+  bindFallback(grid);
 }
 build();
+
+/* 图片：代理失败自动回落本站原图 */
+function bindFallback(root){
+  root.querySelectorAll('img[data-local]').forEach(im=>{
+    if(im.dataset.bind)return;
+    im.dataset.bind='1';
+    im.addEventListener('error',function h(){
+      im.removeEventListener('error',h);
+      if(im.src.indexOf(im.dataset.local)===-1) im.src=im.dataset.local;
+    });
+  });
+}
+/* 图纸两张同理（无 src 时由这里赋代理地址） */
+document.querySelectorAll('img[data-local]').forEach(im=>{
+  if(!im.getAttribute('src')) im.src=imgURL(im.dataset.local);
+});
+bindFallback(document);
 
 /* ================= 开场 / 封面 ================= */
 (function(){
@@ -707,8 +731,9 @@ function draw(){
   [...wDots.children].forEach((d,k)=>d.classList.toggle('on',k===ri));
   wImg.classList.remove('on');
   const src=r.imgs[ri], pre=new Image();
-  pre.onload=()=>{wImg.src=src;wImg.classList.add('on');};
-  pre.src=src;
+  pre.onload=()=>{wImg.dataset.local=src;wImg.src=imgURL(src);wImg.classList.add('on');};
+  pre.onerror=()=>{wImg.dataset.local=src;wImg.src=src;wImg.classList.add('on');};
+  pre.src=imgURL(src);
 }
 function openRoom(i){
   rm=i;ri=0;
