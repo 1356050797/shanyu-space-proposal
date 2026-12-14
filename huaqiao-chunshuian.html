@@ -109,7 +109,7 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.6vw,40px) clamp(16px,2.2vw,34px);
   padding:clamp(18px,2.6vh,30px) 0 clamp(6px,1.2vh,14px)}
 .card{position:relative;display:block;width:100%;text-align:left;transform-origin:center}
-.stack{display:block;position:relative;aspect-ratio:16/9;margin-bottom:12px}
+.stack{display:block;position:relative;aspect-ratio:4/3;margin-bottom:12px}
 .stack img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--paper-deep);
   transition:transform .7s var(--ease),opacity .7s var(--ease),box-shadow .7s var(--ease);will-change:transform}
 .stack img.l3{transform:translate(16px,12px) rotate(2.6deg) scale(.95);opacity:.5}
@@ -361,8 +361,7 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
     </div>
   </div>
   <ol class="cover-index">
-    <li><a href="#layout"><em>01</em><span>图纸对照</span></a></li>
-    <li><a href="#spaces"><em>02</em><span>空间效果图</span></a></li>
+    <li><a href="#spaces"><em>01</em><span>空间效果图</span></a></li>
   </ol>
   <div class="bot">
     <a class="pano" id="pano" href="#" target="_blank" rel="noopener">
@@ -374,32 +373,11 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 
 <nav class="dots" id="dots">
   <a href="#cover" class="on"><em>封面</em><i></i></a>
-  <a href="#layout"><em>图纸对照</em><i></i></a>
   <a href="#spaces"><em>空间效果图</em><i></i></a>
 </nav>
 
 <main>
-  <section class="plan-top" id="layout">
-    <div class="plan-label"><s></s>01 ／ 原始结构 · 平面方案<s></s></div>
-    <div class="cmp" id="cmp" data-hover>
-      <div class="frame">
-        <img src="./chunshuian/base.png" alt="原始结构图" draggable="false">
-        <div class="clip">
-          <img src="./chunshuian/plan.png" alt="平面方案图" draggable="false">
-        </div>
-        <div class="divider"><span class="handle"><i></i><i></i></span></div>
-        <input type="range" id="cmpRange" min="0" max="100" value="52" aria-label="对比原始结构与平面方案">
-      </div>
-    </div>
-    <div class="cmp-bar">
-      <span>原始结构 ORIGINAL</span>
-      <span class="track"><i id="cmpDot"></i></span>
-      <span>平面方案 PLAN</span>
-      <span class="hint">按住拖动对比</span>
-    </div>
-  </section>
-
-  <section class="plan-label" id="spaces" style="padding:clamp(16px,2.4vh,24px) 0 0"><s></s>02 ／ 空间效果图</section>
+  <section class="plan-label" id="spaces" style="padding:clamp(20px,3vh,34px) 0 0"><s></s>01 ／ 空间效果图<s></s></section>
   <section class="grid" id="grid"></section>
 </main>
 
@@ -437,12 +415,8 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 const PANO_URL='';
 
 const ROOMS=[
-  {name:'客厅',     en:'LIVING',    imgs:['./chunshuian/r01.jpg','./chunshuian/r02.jpg']},
-  {name:'工作区',   en:'STUDY',     imgs:['./chunshuian/r03.jpg','./chunshuian/r04.jpg']},
-  {name:'主卧',     en:'MASTER',    imgs:['./chunshuian/r09.jpg','./chunshuian/r10.jpg']},
-  {name:'衣帽间',   en:'CLOAKROOM', imgs:['./chunshuian/r12.jpg','./chunshuian/r11.jpg','./chunshuian/r05.jpg']},
-  {name:'生活阳台', en:'BALCONY',   imgs:['./chunshuian/r06.jpg','./chunshuian/r07.jpg']},
-  {name:'卫生间',   en:'BATHROOM',  imgs:['./chunshuian/r08.jpg']}
+  {name:'玄关', en:'FOYER', imgs:['./chunshuian/foyer-1.jpg','./chunshuian/foyer-2.jpg']},
+  {name:'客厅', en:'LIVING', imgs:['./chunshuian/living-1.jpg','./chunshuian/living-2.jpg','./chunshuian/living-3.jpg']}
 ];
 const pad=n=>String(n).padStart(2,'0');
 const grid=document.getElementById('grid');
@@ -459,6 +433,7 @@ if(PANO_URL){
 }
 
 function build(){
+  if(ROOMS.length<=2) grid.style.gridTemplateColumns='repeat('+ROOMS.length+',minmax(0,1fr))';
   grid.innerHTML=ROOMS.map((r,i)=>{
     const layers=[0,1,2].map(k=>{
       const src=r.imgs[Math.min(k,r.imgs.length-1)];
@@ -542,7 +517,7 @@ if(isPhone()){
     io.observe(c);
   });
 
-  /* 对比块首次出现时自动演示一次拖动，再回到 52% */
+  /* 对比块首次出现时自动演示一次拖动，再回到 52%（图纸未上传时自动跳过） */
   let hintDone=false;
   const cmpEl=document.getElementById('cmp');
   const io2=new IntersectionObserver(es=>{
@@ -573,34 +548,37 @@ if(isPhone()){
       },700);
     });
   },{threshold:.4});
-  io2.observe(cmpEl);
+  if(cmpEl) io2.observe(cmpEl);
 }
 
-/* 图纸拖动对比 */
+/* 图纸拖动对比（图纸到位后取消注释即可启用，同时把 #layout 区块加回 HTML） */
 const cmp=document.getElementById('cmp'),cmpRange=document.getElementById('cmpRange'),cmpDot=document.getElementById('cmpDot');
 let cmpDown=null, cmpDragging=false;
 function setP(v,bar){
+  if(!cmp) return;
   v=Math.max(0,Math.min(100,v));
   cmp.style.setProperty('--p',v+'%');
   if(bar!==false) cmpRange.value=v;
-  cmpDot.style.setProperty('--tp',v+'%');
+  if(cmpDot) cmpDot.style.setProperty('--tp',v+'%');
 }
-setP(52);
-cmp.addEventListener('pointerdown',e=>{
-  cmpDragging=true; cmpDown={x:e.clientX}; cmp.classList.add('drag');
-  cmp.setPointerCapture&&cmp.setPointerCapture(e.pointerId);
-  const r=cmp.getBoundingClientRect();
-  setP((e.clientX-r.left)/r.width*100);
-});
-cmp.addEventListener('pointermove',e=>{
-  if(!cmpDragging)return;
-  const r=cmp.getBoundingClientRect();
-  setP((e.clientX-r.left)/r.width*100);
-});
-function endDrag(){cmpDragging=false;cmpDown=null;cmp.classList.remove('drag');}
-cmp.addEventListener('pointerup',endDrag);
-cmp.addEventListener('pointercancel',endDrag);
-cmp.addEventListener('pointerleave',()=>{if(cmpDragging)endDrag();});
+if(cmp){
+  setP(52);
+  cmp.addEventListener('pointerdown',e=>{
+    cmpDragging=true; cmpDown={x:e.clientX}; cmp.classList.add('drag');
+    cmp.setPointerCapture&&cmp.setPointerCapture(e.pointerId);
+    const r=cmp.getBoundingClientRect();
+    setP((e.clientX-r.left)/r.width*100);
+  });
+  cmp.addEventListener('pointermove',e=>{
+    if(!cmpDragging)return;
+    const r=cmp.getBoundingClientRect();
+    setP((e.clientX-r.left)/r.width*100);
+  });
+  const endDrag=()=>{cmpDragging=false;cmpDown=null;cmp.classList.remove('drag');};
+  cmp.addEventListener('pointerup',endDrag);
+  cmp.addEventListener('pointercancel',endDrag);
+  cmp.addEventListener('pointerleave',()=>{if(cmpDragging)endDrag();});
+}
 
 const modal=document.getElementById('modal'),wImg=document.getElementById('wImg'),
       wTitle=document.getElementById('wTitle'),wEn=document.getElementById('wEn'),
