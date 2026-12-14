@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>自建别墅｜效果图</title>
+<title>华侨城 · 纯水岸｜效果图</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23F7F4EF'/><text x='32' y='46' font-size='38' font-family='serif' fill='%23232220' text-anchor='middle'>山</text></svg>">
 <link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
@@ -199,6 +199,7 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(20px,6vw,88px);
   color:rgba(35,34,32,.5);margin-bottom:clamp(16px,2.6vh,32px)}
 .cover-title{font-family:var(--serif);font-weight:200;font-size:clamp(38px,6.4vw,92px);
   line-height:1.08;letter-spacing:.04em;will-change:transform}
+#cover .cover-title{font-size:clamp(34px,5.6vw,80px)}
 .cover-title .row{display:block;overflow:hidden}
 .cover-title .row > span{display:block;transform:translateY(105%);transition:transform 1.4s var(--ease)}
 body.ready .cover-title .row > span{transform:none}
@@ -337,7 +338,7 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 <header class="bar">
   <div class="left">
     <span class="brandmark">山屿</span>
-    <span class="meta"><s></s><b>自建别墅</b> · 示例<s></s>效果图</span>
+    <span class="meta"><s></s><b>华侨城 · 纯水岸</b><s></s>王小姐 · 效果图</span>
   </div>
   <a class="back" href="./index.html">索引<s></s></a>
 </header>
@@ -351,11 +352,11 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
   <div class="mid">
     <p class="tagline">RENDER REPORT ／ 效果图汇报</p>
     <h1 class="cover-title">
-      <span class="row"><span>自建别墅</span></span>
+      <span class="row"><span>华侨城 · 纯水岸</span></span>
       <span class="row"><span>效果图</span></span>
     </h1>
     <div class="cover-sub">
-      <span class="cover-client"><s></s>示例 · 三层／业主</span>
+      <span class="cover-client"><s></s>王小姐 · 效果图汇报</span>
       <span class="cover-unit">RENDER ／ 01</span>
     </div>
   </div>
@@ -382,9 +383,9 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
     <div class="plan-label"><s></s>01 ／ 原始结构 · 平面方案<s></s></div>
     <div class="cmp" id="cmp" data-hover>
       <div class="frame">
-        <img src="./demo/base.png" alt="原始结构图" draggable="false">
+        <img src="./chunshuian/base.png" alt="原始结构图" draggable="false">
         <div class="clip">
-          <img src="./demo/plan.png" alt="平面方案图" draggable="false">
+          <img src="./chunshuian/plan.png" alt="平面方案图" draggable="false">
         </div>
         <div class="divider"><span class="handle"><i></i><i></i></span></div>
         <input type="range" id="cmpRange" min="0" max="100" value="52" aria-label="对比原始结构与平面方案">
@@ -436,12 +437,12 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 const PANO_URL='';
 
 const ROOMS=[
-  {name:'客厅',     en:'LIVING',    imgs:['./demo/r01.jpg','./demo/r02.jpg']},
-  {name:'工作区',   en:'STUDY',     imgs:['./demo/r03.jpg','./demo/r04.jpg']},
-  {name:'主卧',     en:'MASTER',    imgs:['./demo/r09.jpg','./demo/r10.jpg']},
-  {name:'衣帽间',   en:'CLOAKROOM', imgs:['./demo/r12.jpg','./demo/r11.jpg','./demo/r05.jpg']},
-  {name:'生活阳台', en:'BALCONY',   imgs:['./demo/r06.jpg','./demo/r07.jpg']},
-  {name:'卫生间',   en:'BATHROOM',  imgs:['./demo/r08.jpg']}
+  {name:'客厅',     en:'LIVING',    imgs:['./chunshuian/r01.jpg','./chunshuian/r02.jpg']},
+  {name:'工作区',   en:'STUDY',     imgs:['./chunshuian/r03.jpg','./chunshuian/r04.jpg']},
+  {name:'主卧',     en:'MASTER',    imgs:['./chunshuian/r09.jpg','./chunshuian/r10.jpg']},
+  {name:'衣帽间',   en:'CLOAKROOM', imgs:['./chunshuian/r12.jpg','./chunshuian/r11.jpg','./chunshuian/r05.jpg']},
+  {name:'生活阳台', en:'BALCONY',   imgs:['./chunshuian/r06.jpg','./chunshuian/r07.jpg']},
+  {name:'卫生间',   en:'BATHROOM',  imgs:['./chunshuian/r08.jpg']}
 ];
 const pad=n=>String(n).padStart(2,'0');
 const grid=document.getElementById('grid');
