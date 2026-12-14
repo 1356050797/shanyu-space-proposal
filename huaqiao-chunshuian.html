@@ -328,10 +328,11 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 @keyframes imgIn{0%{opacity:0;filter:brightness(.8) saturate(.9);transform:scale(1.015)}100%{opacity:1;filter:none;transform:scale(1)}}
 /* 左侧加载进度 */
 .loadbar{position:fixed;left:clamp(9px,1.5vw,26px);top:50%;transform:translateY(-50%);z-index:90;
-  display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto;cursor:pointer;
   opacity:0;transition:opacity .6s var(--ease)}
 .loadbar.on{opacity:1}
-.loadbar.done{opacity:0}
+.loadbar.done{opacity:.45}
+.loadbar:hover{opacity:1}
 .loadbar .lb-track{position:relative;display:block;width:2px;height:clamp(84px,13vh,132px);
   background:rgba(35,34,32,.12);border-radius:2px;overflow:hidden}
 .loadbar .lb-track i{position:absolute;left:0;bottom:0;width:100%;height:0;
@@ -344,6 +345,44 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
   .loadbar{left:6px;gap:8px}
   .loadbar .lb-track{height:70px}
   .loadbar .lb-num{font-size:7.5px;letter-spacing:.12em}
+}
+
+/* 加载详情面板（点左侧进度条打开） */
+.lwin{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;
+  padding:clamp(12px,3vw,40px);opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+.lwin.open{opacity:1;pointer-events:auto}
+.lwin .lbd{position:absolute;inset:0;background:rgba(24,23,22,.5);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lwin .lpanel{position:relative;width:min(520px,100%);max-height:min(78svh,780px);display:flex;flex-direction:column;
+  background:var(--paper);box-shadow:0 30px 80px rgba(0,0,0,.3);
+  transform:translateY(14px) scale(.985);opacity:0;
+  transition:transform .45s var(--ease),opacity .3s var(--ease)}
+.lwin.open .lpanel{transform:none;opacity:1}
+.lwin .lhead{display:flex;align-items:center;justify-content:space-between;
+  padding:clamp(14px,2vw,18px) clamp(16px,2.2vw,22px);border-bottom:1px solid var(--line)}
+.lwin .lhead .lt{font-family:var(--serif);font-size:15px;letter-spacing:.1em}
+.lwin .lhead .lt em{font-family:var(--latin);font-style:normal;font-size:8.5px;letter-spacing:.24em;
+  color:var(--muted);margin-left:9px}
+.lwin .lclose{border:0;background:none;font-size:20px;line-height:1;color:var(--ink-soft);cursor:pointer;padding:0 2px}
+.lwin .lbig{display:flex;align-items:baseline;gap:8px;padding:clamp(14px,2.4vw,20px) clamp(16px,2.2vw,22px) 10px;
+  font-family:var(--latin)}
+.lwin .lbig b{font-family:var(--serif);font-weight:300;font-size:clamp(28px,5vw,36px);letter-spacing:.01em}
+.lwin .lbig span{font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.lwin .lbig s{text-decoration:none;margin-left:auto;font-size:11px;letter-spacing:.18em;color:var(--accent)}
+.lwin .ltrack{height:2px;background:rgba(35,34,32,.1);margin:0 clamp(16px,2.2vw,22px) 8px;overflow:hidden}
+.lwin .ltrack i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s var(--ease)}
+.lwin .llist{list-style:none;margin:0;padding:4px clamp(16px,2.2vw,22px) clamp(14px,2vw,20px);overflow:auto}
+.lwin .llist li{display:flex;align-items:center;gap:12px;padding:9px 0;
+  border-bottom:1px solid rgba(35,34,32,.07);font-size:12px;color:rgba(35,34,32,.5)}
+.lwin .llist li .n{flex:1;letter-spacing:.06em}
+.lwin .llist li .s{font-family:var(--latin);font-size:9px;letter-spacing:.14em}
+.lwin .llist li .k{width:12px;text-align:center;font-size:10px}
+.lwin .llist li.ok{color:var(--ink)}
+.lwin .llist li.ok .k{color:var(--accent)}
+@media(max-width:680px){
+  .lwin{align-items:flex-end;padding:0}
+  .lwin .lpanel{width:100%;max-height:82svh;
+    padding-bottom:max(0px,env(safe-area-inset-bottom))}
 }
 </style>
 </head>
@@ -404,6 +443,22 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 <div class="loadbar" id="loadbar" aria-hidden="true">
   <span class="lb-track"><i id="lbFill"></i></span>
   <span class="lb-num"><b id="lbDone">0</b> / <span id="lbAll">0</span></span>
+</div>
+
+<div class="lwin" id="lwin" aria-hidden="true">
+  <div class="lbd" id="lbd"></div>
+  <div class="lpanel">
+    <div class="lhead">
+      <span class="lt">图片加载<em>IMAGES / MB</em></span>
+      <button class="lclose" id="lClose" aria-label="关闭">×</button>
+    </div>
+    <div class="lbig">
+      <b id="lMB">0.0</b><span>／ <i id="lAllMB">0.0</i> MB</span>
+      <s id="lPct">0%</s>
+    </div>
+    <div class="ltrack"><i id="lFill"></i></div>
+    <ul class="llist" id="lList"></ul>
+  </div>
 </div>
 
 <main>
@@ -700,36 +755,85 @@ modal.addEventListener('touchend',e=>{
 },{passive:true});
 
 /* ================= 左侧加载进度 ================= */
+/* ================= 左侧加载进度 + MB 详情 ================= */
 (function(){
   const bar=document.getElementById('loadbar'),
         fill=document.getElementById('lbFill'),
         numEl=document.getElementById('lbDone'),
         allEl=document.getElementById('lbAll');
+  const win=document.getElementById('lwin'),
+        list=document.getElementById('lList'),
+        mbEl=document.getElementById('lMB'),
+        allMBEl=document.getElementById('lAllMB'),
+        pctEl=document.getElementById('lPct'),
+        pFill=document.getElementById('lFill');
   if(!bar||!fill) return;
-  const srcs=[...new Set([...document.querySelectorAll('.card img, #cmp img')]
-    .map(i=>i.getAttribute('src')).filter(Boolean))];
-  if(!srcs.length) return;
-  const total=srcs.length;
-  allEl.textContent=String(total).padStart(2,'0');
-  const t0=performance.now();
-  let done=0, finished=false;
-  bar.classList.add('on');
-  const paint=()=>{
-    fill.style.height=(done/total*100).toFixed(1)+'%';
-    numEl.textContent=String(done).padStart(2,'0');
-    if(done>=total&&!finished){
-      finished=true;
-      /* 缓存命中时也会短暂露一下，至少停留 1.5s 才淡出 */
-      const wait=Math.max(0,1500-(performance.now()-t0))+560;
-      setTimeout(()=>{bar.classList.add('done');setTimeout(()=>bar.remove(),1000);},wait);
-    }
+
+  /* 条目：图纸 + 各空间效果图（同图去重） */
+  const items=[], seen=new Set();
+  const planLabel={'./chunshuian/plan-original.png':'原始结构图','./chunshuian/plan-scheme.png':'平面方案图'};
+  const add=(src,label)=>{
+    if(!src||seen.has(src))return;
+    seen.add(src); items.push({src:src,label:label,size:0,ok:false});
   };
-  paint();
-  srcs.forEach(s=>{
-    const im=new Image();
-    im.onload=im.onerror=()=>{done++;paint();};
-    im.src=s;
+  document.querySelectorAll('#cmp img').forEach(i=>add(i.getAttribute('src'),planLabel[i.getAttribute('src')]||'图纸'));
+  ROOMS.forEach(r=>r.imgs.forEach((s,k)=>add(s, r.name+(r.imgs.length>1?' '+(k+1):''))));
+  if(!items.length) return;
+
+  const total=items.length;
+  allEl.textContent=String(total).padStart(2,'0');
+  let loaded=0, finished=false, open=false;
+  const MB=n=>(n/1048576).toFixed(1);
+  bar.classList.add('on');
+
+  function render(){
+    const tb=items.reduce((s,i)=>s+i.size,0);
+    const lb=items.reduce((s,i)=>s+(i.ok?i.size:0),0);
+    const ratio=tb>0?lb/tb:loaded/total;
+    fill.style.height=(ratio*100).toFixed(1)+'%';
+    numEl.textContent=String(loaded).padStart(2,'0');
+    if(open){
+      mbEl.textContent=MB(lb);
+      allMBEl.textContent=MB(tb);
+      pctEl.textContent=Math.round(ratio*100)+'%';
+      pFill.style.width=(ratio*100).toFixed(1)+'%';
+      list.innerHTML=items.map(i=>
+        '<li class="'+(i.ok?'ok':'')+'">'+
+          '<span class="n">'+i.label+'</span>'+
+          '<span class="s">'+(i.size?MB(i.size)+' MB':'—')+'</span>'+
+          '<span class="k">'+(i.ok?'✓':'…')+'</span>'+
+        '</li>').join('');
+    }
+    if(loaded>=total&&!finished){finished=true;bar.classList.add('done');}
+  }
+
+  /* 文件大小（HEAD 拿 Content-Length） */
+  items.forEach(it=>{
+    fetch(it.src,{method:'HEAD'}).then(r=>{
+      const n=+r.headers.get('Content-Length');
+      if(n>0){it.size=n;render();}
+    }).catch(()=>{});
   });
+
+  /* 预加载并计数 */
+  items.forEach(it=>{
+    const im=new Image();
+    im.onload=im.onerror=()=>{it.ok=true;loaded++;render();};
+    im.src=it.src;
+  });
+
+  /* 打开 / 关闭详情 */
+  const closeWin=()=>{open=false;win.classList.remove('open');win.setAttribute('aria-hidden','true');};
+  bar.addEventListener('click',e=>{
+    e.preventDefault();
+    open=true;render();
+    win.classList.add('open');win.setAttribute('aria-hidden','false');
+  });
+  document.getElementById('lClose').addEventListener('click',closeWin);
+  document.getElementById('lbd').addEventListener('click',closeWin);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closeWin();});
+
+  render();
 })();
 </script>
 </body>
