@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>华侨城 · 纯水岸｜效果图</title>
+<title>华侨城 · 纯水岸 4-2303 · 王小姐｜效果图汇报</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23F7F4EF'/><text x='32' y='46' font-size='38' font-family='serif' fill='%23232220' text-anchor='middle'>山</text></svg>">
 <link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
@@ -324,6 +324,25 @@ body.m .win{animation:lampIn .6s var(--ease)}
 @keyframes lampIn{0%{opacity:0;transform:scale(.965);filter:brightness(.86)}60%{opacity:1;transform:scale(1.006);filter:brightness(1.04)}100%{transform:scale(1);filter:brightness(1)}}
 body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 @keyframes imgIn{0%{opacity:0;filter:brightness(.8) saturate(.9);transform:scale(1.015)}100%{opacity:1;filter:none;transform:scale(1)}}
+/* 左侧加载进度 */
+.loadbar{position:fixed;left:clamp(9px,1.5vw,26px);top:50%;transform:translateY(-50%);z-index:90;
+  display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;
+  opacity:0;transition:opacity .6s var(--ease)}
+.loadbar.on{opacity:1}
+.loadbar.done{opacity:0}
+.loadbar .lb-track{position:relative;display:block;width:2px;height:clamp(84px,13vh,132px);
+  background:rgba(35,34,32,.12);border-radius:2px;overflow:hidden}
+.loadbar .lb-track i{position:absolute;left:0;bottom:0;width:100%;height:0;
+  background:linear-gradient(to top,rgba(154,117,84,.9),rgba(154,117,84,.45));
+  transition:height .45s var(--ease)}
+.loadbar .lb-num{font-family:var(--latin);font-size:8.5px;letter-spacing:.18em;color:var(--muted);
+  writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap}
+.loadbar .lb-num b{font-weight:400;color:rgba(35,34,32,.62)}
+@media(max-width:680px){
+  .loadbar{left:6px;gap:8px}
+  .loadbar .lb-track{height:70px}
+  .loadbar .lb-num{font-size:7.5px;letter-spacing:.12em}
+}
 </style>
 </head>
 <body>
@@ -340,7 +359,7 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
 <header class="bar">
   <div class="left">
     <span class="brandmark">山屿</span>
-    <span class="meta"><s></s><b>华侨城 · 纯水岸</b><s></s>王小姐 · 效果图</span>
+    <span class="meta"><s></s><b>华侨城 · 纯水岸</b><s></s>4-2303 · 王小姐 · 效果图</span>
   </div>
   <a class="back" href="./index.html">索引<s></s></a>
 </header>
@@ -358,7 +377,7 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
       <span class="row"><span>效果图</span></span>
     </h1>
     <div class="cover-sub">
-      <span class="cover-client"><s></s>王小姐 · 效果图汇报</span>
+      <span class="cover-client"><s></s>4-2303 · 王小姐 · 效果图汇报</span>
       <span class="cover-unit">RENDER ／ 01</span>
     </div>
   </div>
@@ -379,6 +398,11 @@ body.m .win .pic img.on{animation:imgIn .7s var(--ease)}
   <a href="#layout"><em>原始结构 · 平面方案</em><i></i></a>
   <a href="#spaces"><em>空间效果图</em><i></i></a>
 </nav>
+
+<div class="loadbar" id="loadbar" aria-hidden="true">
+  <span class="lb-track"><i id="lbFill"></i></span>
+  <span class="lb-num"><b id="lbDone">0</b> / <span id="lbAll">0</span></span>
+</div>
 
 <main>
   <section id="layout" style="padding:clamp(20px,3vh,34px) 0 0">
@@ -672,6 +696,36 @@ modal.addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-sx;
   if(Math.abs(dx)>50)step(dx>0?-1:1);
 },{passive:true});
+
+/* ================= 左侧加载进度 ================= */
+(function(){
+  const bar=document.getElementById('loadbar'),
+        fill=document.getElementById('lbFill'),
+        numEl=document.getElementById('lbDone'),
+        allEl=document.getElementById('lbAll');
+  if(!bar||!fill) return;
+  const srcs=[...new Set([...document.querySelectorAll('.card img, #cmp img')]
+    .map(i=>i.getAttribute('src')).filter(Boolean))];
+  if(!srcs.length) return;
+  const total=srcs.length;
+  allEl.textContent=String(total).padStart(2,'0');
+  let done=0, finished=false;
+  bar.classList.add('on');
+  const paint=()=>{
+    fill.style.height=(done/total*100).toFixed(1)+'%';
+    numEl.textContent=String(done).padStart(2,'0');
+    if(done>=total&&!finished){
+      finished=true;
+      setTimeout(()=>{bar.classList.add('done');setTimeout(()=>bar.remove(),1000);},560);
+    }
+  };
+  paint();
+  srcs.forEach(s=>{
+    const im=new Image();
+    im.onload=im.onerror=()=>{done++;paint();};
+    im.src=s;
+  });
+})();
 </script>
 </body>
 </html>
