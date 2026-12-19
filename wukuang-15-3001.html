@@ -547,9 +547,9 @@ body{overscroll-behavior-y:contain}
       <div class="cmp-wrap reveal" id="cmpWrap" style="--d:.12s">
         <div class="cmp" id="cmp" data-hover>
           <div class="frame">
-            <img src="./wukuang15/plan-original.png" alt="原始结构图" draggable="false">
+            <img src="https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/wukuang15/plan-original.png" alt="原始结构图" draggable="false">
             <div class="clip">
-              <img src="./wukuang15/plan-a.png" alt="平面方案图" draggable="false">
+              <img src="https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/wukuang15/plan-a.png" alt="平面方案图" draggable="false">
             </div>
             <div class="divider"><span class="handle"><i></i><i></i></span></div>
             <input type="range" id="cmpRange" min="0" max="100" value="52" aria-label="对比原始结构与平面方案">
@@ -610,7 +610,7 @@ body{overscroll-behavior-y:contain}
   </div>
   <div class="vw-stage" id="vwStage">
     <div class="vw-frame" id="vwFrame">
-      <img id="vwImg" src="./wukuang15/plan-original.png" alt="">
+      <img id="vwImg" src="https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/wukuang15/plan-original.png" alt="">
     </div>
     <p class="vw-hint">拖动 · 滑动切换 ／ SWIPE</p>
   </div>
@@ -643,7 +643,7 @@ body{overscroll-behavior-y:contain}
   </div>
   <div class="pv-stage" id="pvStage">
     <div class="pv-canvas" id="pvCanvas">
-      <img id="pvImg" src="./wukuang15/plan-original.png" alt="方案图">
+      <img id="pvImg" src="https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/wukuang15/plan-original.png" alt="方案图">
     </div>
   </div>
   <div class="pv-foot">
@@ -655,13 +655,14 @@ body{overscroll-behavior-y:contain}
 
 <script>
 /* ================= 数据 ================= */
+const CDN='https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/';
 const IMG = {
-  dining:['./wukuang15/effect/dining-0.jpg','./wukuang15/effect/dining-1.jpg','./wukuang15/effect/dining-2.jpg','./wukuang15/effect/dining-3.jpg'],
-  study:['./wukuang15/effect/study-0.jpg','./wukuang15/effect/study-1.jpg','./wukuang15/effect/study-2.jpg','./wukuang15/effect/study-3.jpg','./wukuang15/effect/study-4.jpg','./wukuang15/effect/study-5.jpg','./wukuang15/effect/study-6.jpg'],
-  master:['./wukuang15/effect/master-0.jpg','./wukuang15/effect/master-1.jpg','./wukuang15/effect/master-2.jpg','./wukuang15/effect/master-3.jpg','./wukuang15/effect/master-4.jpg','./wukuang15/effect/master-5.jpg','./wukuang15/effect/master-6.jpg'],
-  bath:['./wukuang15/effect/bath-0.jpg','./wukuang15/effect/bath-1.jpg','./wukuang15/effect/bath-2.jpg','./wukuang15/effect/bath-3.jpg'],
-  closet:['./wukuang15/effect/closet-0.jpg','./wukuang15/effect/closet-1.jpg'],
-  tone:['./wukuang15/effect/tone-0.jpg','./wukuang15/effect/master-6.jpg']
+  dining:[CDN+'wukuang15/effect/dining-0.jpg',CDN+'wukuang15/effect/dining-1.jpg',CDN+'wukuang15/effect/dining-2.jpg',CDN+'wukuang15/effect/dining-3.jpg'],
+  study:[CDN+'wukuang15/effect/study-0.jpg',CDN+'wukuang15/effect/study-1.jpg',CDN+'wukuang15/effect/study-2.jpg',CDN+'wukuang15/effect/study-3.jpg',CDN+'wukuang15/effect/study-4.jpg',CDN+'wukuang15/effect/study-5.jpg',CDN+'wukuang15/effect/study-6.jpg'],
+  master:[CDN+'wukuang15/effect/master-0.jpg',CDN+'wukuang15/effect/master-1.jpg',CDN+'wukuang15/effect/master-2.jpg',CDN+'wukuang15/effect/master-3.jpg',CDN+'wukuang15/effect/master-4.jpg',CDN+'wukuang15/effect/master-5.jpg',CDN+'wukuang15/effect/master-6.jpg'],
+  bath:[CDN+'wukuang15/effect/bath-0.jpg',CDN+'wukuang15/effect/bath-1.jpg',CDN+'wukuang15/effect/bath-2.jpg',CDN+'wukuang15/effect/bath-3.jpg'],
+  closet:[CDN+'wukuang15/effect/closet-0.jpg',CDN+'wukuang15/effect/closet-1.jpg'],
+  tone:[CDN+'wukuang15/effect/tone-0.jpg',CDN+'wukuang15/effect/master-6.jpg']
 };
 const ROOMS=[
   {key:'dining', no:'01', name:'餐厅',     en:'DINING'},
@@ -829,10 +830,10 @@ cmpBar.style.setProperty('--tp','52%');
 /* ================= 全屏 / 平面图 ================= */
 /* 方案对照数据：schemes 里可以继续追加「方案二 / 方案三…」 */
 const PLAN_DATA={
-  original:{label:'原始结构',en:'ORIGINAL',src:'./wukuang15/plan-original.png'},
+  original:{label:'原始结构',en:'ORIGINAL',src:CDN+'wukuang15/plan-original.png'},
   schemes:[
-    {label:'方案一',en:'SCHEME A',src:'./wukuang15/plan-a.png'},
-    {label:'方案二',en:'SCHEME B',src:'./wukuang15/plan-b.png'}
+    {label:'方案一',en:'SCHEME A',src:CDN+'wukuang15/plan-a.png'},
+    {label:'方案二',en:'SCHEME B',src:CDN+'wukuang15/plan-b.png'}
   ]
 };
 const ALL=[PLAN_DATA.original,...PLAN_DATA.schemes];
