@@ -485,6 +485,7 @@ body{overscroll-behavior-y:contain}
 <nav class="dots" id="dots">
   <a href="#cover" class="on"><em>封面</em><i></i></a>
   <a href="#layout"><em>布局对照</em><i></i></a>
+  <a href="#spaces"><em>空间图册</em><i></i></a>
   <a href="#end"><em>结语</em><i></i></a>
 </nav>
 
@@ -508,7 +509,8 @@ body{overscroll-behavior-y:contain}
     </div>
     <ol class="cover-index">
       <li><a href="#layout" data-hover><em>01</em><span>布局对照</span></a></li>
-      <li><a href="#end" data-hover><em>02</em><span>结语</span></a></li>
+      <li><a href="#spaces" data-hover><em>02</em><span>空间图册</span></a></li>
+      <li><a href="#end" data-hover><em>03</em><span>结语</span></a></li>
     </ol>
     <div class="bot">
       <span>SHANYU DESIGN ／ 2026</span>
@@ -565,7 +567,7 @@ body{overscroll-behavior-y:contain}
   </section>
 
   <!-- ============ 空间文件夹 ============ -->
-  <section id="spaces" hidden>
+  <section id="spaces">
     <div class="wrap">
       <div class="spaces-head">
         <div class="reveal">
@@ -653,8 +655,22 @@ body{overscroll-behavior-y:contain}
 
 <script>
 /* ================= 数据 ================= */
-const IMG = {};
-const ROOMS=[];
+const IMG = {
+  dining:['./wukuang15/effect/dining-0.jpg','./wukuang15/effect/dining-1.jpg','./wukuang15/effect/dining-2.jpg','./wukuang15/effect/dining-3.jpg'],
+  study:['./wukuang15/effect/study-0.jpg','./wukuang15/effect/study-1.jpg','./wukuang15/effect/study-2.jpg','./wukuang15/effect/study-3.jpg','./wukuang15/effect/study-4.jpg','./wukuang15/effect/study-5.jpg','./wukuang15/effect/study-6.jpg'],
+  master:['./wukuang15/effect/master-0.jpg','./wukuang15/effect/master-1.jpg','./wukuang15/effect/master-2.jpg','./wukuang15/effect/master-3.jpg','./wukuang15/effect/master-4.jpg','./wukuang15/effect/master-5.jpg','./wukuang15/effect/master-6.jpg'],
+  bath:['./wukuang15/effect/bath-0.jpg','./wukuang15/effect/bath-1.jpg','./wukuang15/effect/bath-2.jpg','./wukuang15/effect/bath-3.jpg'],
+  closet:['./wukuang15/effect/closet-0.jpg','./wukuang15/effect/closet-1.jpg'],
+  tone:['./wukuang15/effect/tone-0.jpg','./wukuang15/effect/master-6.jpg']
+};
+const ROOMS=[
+  {key:'dining', no:'01', name:'餐厅',     en:'DINING'},
+  {key:'study',  no:'02', name:'书房客厅', en:'STUDY & LIVING'},
+  {key:'master',no:'03', name:'主卧',     en:'MASTER BEDROOM'},
+  {key:'bath',   no:'04', name:'卫生间',   en:'BATHROOM'},
+  {key:'closet', no:'05', name:'衣帽间',   en:'WALK-IN CLOSET'},
+  {key:'tone',   no:'06', name:'整体调性', en:'MOOD'}
+];
 
 /* 列数随空间数量自适应：6 个排 3 列两行，5 个一行 */
 (function(){
