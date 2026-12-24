@@ -485,6 +485,7 @@ body{overscroll-behavior-y:contain}
 <nav class="dots" id="dots">
   <a href="#cover" class="on"><em>封面</em><i></i></a>
   <a href="#layout"><em>布局对照</em><i></i></a>
+  <a href="#spaces"><em>空间图册</em><i></i></a>
   <a href="#end"><em>结语</em><i></i></a>
 </nav>
 
@@ -508,7 +509,8 @@ body{overscroll-behavior-y:contain}
     </div>
     <ol class="cover-index">
       <li><a href="#layout" data-hover><em>01</em><span>布局对照</span></a></li>
-      <li><a href="#end" data-hover><em>02</em><span>结语</span></a></li>
+      <li><a href="#spaces" data-hover><em>02</em><span>空间图册</span></a></li>
+      <li><a href="#end" data-hover><em>03</em><span>结语</span></a></li>
     </ol>
     <div class="bot">
       <span>SHANYU DESIGN ／ 2026</span>
@@ -561,6 +563,20 @@ body{overscroll-behavior-y:contain}
           <span class="hint">拖动对比 ／ 点击全屏</span>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ 空间文件夹 ============ -->
+  <section id="spaces">
+    <div class="wrap">
+      <div class="spaces-head">
+        <div class="reveal">
+          <p class="eyebrow"><s></s>02 ／ SPACES</p>
+          <h2>七处<em>日常</em></h2>
+        </div>
+        <p class="lead reveal" style="--d:.1s;margin-top:0;max-width:26em">不同的形态构成完美的家。</p>
+      </div>
+      <div class="folders" id="folders"></div>
     </div>
   </section>
 
@@ -640,8 +656,64 @@ body{overscroll-behavior-y:contain}
 <script>
 /* ================= 数据 ================= */
 const CDN='https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/';
-const IMG = {};
-const ROOMS = [];
+const IMG = {
+  living:['living-0','living-1','living-2','living-3','living-4','living-5'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg'),
+  island:['island-0','island-1','island-2','island-3'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg'),
+  kitchen:['kitchen-0','kitchen-1'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg'),
+  study:['study-0','study-1','study-2','study-3','study-4','study-5','study-6'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg'),
+  bath:['bath-0','bath-1','bath-2','bath-3','bath-4','bath-5'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg'),
+  mud:['mud-0','mud-1','mud-2'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg'),
+  entry:['entry-0','entry-1','entry-2'].map(n=>CDN+'jinke2003/ref/'+n+'.jpg')
+};
+const ROOMS=[
+  {key:'living', no:'01', name:'客餐厅',     en:'LIVING & DINING'},
+  {key:'island', no:'02', name:'餐岛一体',   en:'ISLAND DINING'},
+  {key:'kitchen',no:'03', name:'厨房',       en:'KITCHEN'},
+  {key:'study',  no:'04', name:'书房',       en:'STUDY'},
+  {key:'bath',   no:'05', name:'卫生间',     en:'BATHROOM'},
+  {key:'mud',    no:'06', name:'落尘区',     en:'MUDROOM'},
+  {key:'entry',  no:'07', name:'入户绿植区', en:'ENTRY GREEN'}
+];
+
+/* 列数随空间数量自适应：6 个排 3 列两行，5 个一行 */
+(function(){
+  const n=ROOMS.length;
+  const cols = n<=5 ? n : (n%3===0 ? 3 : (n%4===0 ? 4 : Math.ceil(n/2)));
+  document.getElementById('folders').style.gridTemplateColumns='repeat('+cols+',1fr)';
+})();
+
+/* ================= 渲染文件夹 ================= */
+const foldersEl=document.getElementById('folders');
+ROOMS.forEach((r,i)=>{
+  const b=document.createElement('button');
+  b.className='folder';
+  b.style.setProperty('--d',(i*0.08)+'s');
+  b.setAttribute('data-hover','');
+  b.setAttribute('aria-label','打开 '+r.name+' 图册');
+  b.innerHTML=
+    '<span class="tab"><b>'+r.no+'</b>'+r.en+'</span>'+
+    '<span class="body">'+
+      '<span class="photo" style="background-image:url('+IMG[r.key][0]+')"></span>'+
+      '<span class="flap">'+
+        '<span class="peek" style="background-image:url('+IMG[r.key][0]+')"></span>'+
+        '<span class="no">'+r.no+'</span>'+
+        '<span class="fname">'+r.name+'</span>'+
+        '<span class="fen">'+r.en+'</span>'+
+        '<span class="open">OPEN<s></s></span>'+
+      '</span>'+
+      '<span class="cap"><span class="capL"><b>'+r.name+'</b><i>'+IMG[r.key].length+' 张参考图</i></span><span class="capR">VIEW ↗</span></span>'+
+    '</span>';
+  b.addEventListener('click',()=>openRoom(i,0));
+  // 轻微倾斜
+  b.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse') return;
+    const rect=b.getBoundingClientRect();
+    const px=(e.clientX-rect.left)/rect.width-.5, py=(e.clientY-rect.top)/rect.height-.5;
+    b.querySelector('.body').style.transform='rotateY('+(px*5)+'deg) rotateX('+(-py*5)+'deg)';
+  });
+  b.addEventListener('pointerleave',()=>{b.querySelector('.body').style.transform='';});
+  foldersEl.appendChild(b);
+});
 
 /* ================= 图册逻辑 ================= */
 const viewer=document.getElementById('viewer'), vwImg=document.getElementById('vwImg'),
@@ -989,6 +1061,11 @@ const io=new IntersectionObserver(es=>{
   es.forEach(en=>{ if(en.isIntersecting) en.target.classList.add('in'); });
 },{threshold:.14});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const ioFolders=new IntersectionObserver(es=>{
+  es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); setTimeout(()=>{ document.querySelectorAll('.folder')[0]?.classList.add('auto'); setTimeout(()=>document.querySelectorAll('.folder')[0]?.classList.remove('auto'),1800); },900); } });
+},{threshold:.2});
+ioFolders.observe(foldersEl);
+
 /* 章节指示 + 进度条 */
 const sections=[...document.querySelectorAll('main > section')];
 const dots=[...document.querySelectorAll('#dots a')];
