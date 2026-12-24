@@ -299,6 +299,17 @@ const PROPOSALS = [
     shots:26,
     href:'wukuang-15-3001.html',
     cover:'https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/wukuang15/plan-a.png'
+  },
+  {
+    no:'05',
+    name:'金科 · 博翠天下',
+    unit:'B 区 20-2003',
+    client:'顾先生 · 谭小姐',
+    date:'2026 . 12',
+    spaces:0,
+    shots:3,
+    href:'jinke-20-2003.html',
+    cover:'https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/jinke2003/plan-1.png'
   }
 ];
 
@@ -345,7 +356,9 @@ function rowHTML(p,i,cfg){
   const no=pad(i+1);
   const tags = cat==='render'
     ? '<i>'+p.rooms+' 个空间</i><i>'+p.shots+' 张效果图</i>'
-    : '<i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i>';
+    : (p.spaces
+        ? '<i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i>'
+        : '<i>'+p.shots+' 版平面方案</i>');
   return '<span class="no">'+no+'</span>'+
     '<span class="body">'+
       '<span class="name">'+p.name+'</span>'+
