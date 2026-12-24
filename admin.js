@@ -23,13 +23,17 @@ function extOf(file) {
 function schemeEn(i) { return String.fromCharCode(65 + i); }
 
 /* ---------------- 1. 页面数据块 ---------------- */
+function srcExpr(project, path) {
+  return project.prefix === 'rel' ? "'" + path + "'" : "CDN+'" + path + "'";
+}
+
 function buildDataBlock(project) {
   var slug = project.slug;
   var lines = [];
   lines.push('const IMG = {');
   var imgParts = project.rooms.map(function (r) {
     var arr = r.files.map(function (f, i) {
-      return "CDN+'" + slug + '/ref/' + r.key + '-' + i + '.' + extOf(f) + "'";
+      return srcExpr(project, slug + '/ref/' + r.key + '-' + i + '.' + extOf(f));
     });
     return '  ' + r.key + ':[' + arr.join(',') + ']';
   });
@@ -47,10 +51,10 @@ function buildDataBlock(project) {
 
 function buildPlansBlock(project) {
   var slug = project.slug;
-  var orig = "src:CDN+'" + slug + '/plan-original.' + extOf(project.planOriginal) + "'";
+  var orig = 'src:' + srcExpr(project, slug + '/plan-original.' + extOf(project.planOriginal));
   var schemes = project.plans.map(function (f, i) {
     return "    {label:'方案" + '一二三四五六七八九十'[i] + "',en:'SCHEME " + schemeEn(i) +
-      "',src:CDN+'" + slug + '/plan-' + (i + 1) + '.' + extOf(f) + "'}";
+      "',src:" + srcExpr(project, slug + '/plan-' + (i + 1) + '.' + extOf(f)) + '}';
   });
   return [
     'const PLAN_DATA={',
@@ -65,8 +69,9 @@ function buildPlansBlock(project) {
 /* ---------------- 2. 生成页面 ---------------- */
 function buildPage(tpl, project) {
   var slug = project.slug;
-  var planOrigUrl = CDN + slug + '/plan-original.' + extOf(project.planOriginal);
-  var planFirstUrl = CDN + slug + '/plan-1.' + extOf(project.plans[0]);
+  var base = project.prefix === 'rel' ? '' : CDN;
+  var planOrigUrl = base + slug + '/plan-original.' + extOf(project.planOriginal);
+  var planFirstUrl = base + slug + '/plan-1.' + extOf(project.plans[0]);
 
   var out = tpl;
   out = out.replace(/\{\{TITLE\}\}/g, esc(project.name) + ' ' + esc(project.unit) + '｜方案简报');
@@ -252,7 +257,7 @@ function makePackage(project, tpl, indexText, entries) {
     });
   });
   files.push({ name: '上传说明.txt', data: new TextEncoder().encode(readme(project)) });
-  return { blob: makeZip(files), pageHtml: pageHtml, indexHtml: newIndex, names: files.map(f => f.name) };
+  return { blob: makeZip(files), files: files, pageHtml: pageHtml, indexHtml: newIndex, names: files.map(f => f.name) };
 }
 
 function readme(p) {
@@ -271,6 +276,100 @@ function readme(p) {
     '无需数据库、无需后端；若图片仍想走加速，可继续用 jsDelivr，',
     '也可以把 _template.html 里的 CDN 常量改成你自己服务器的绝对路径。'
   ].join('\n');
+}
+
+/* ---------------- 5.5 发布通道 ---------------- */
+function bytesToBase64(u8) {
+  var s = '', CH = 0x8000;
+  for (var i = 0; i < u8.length; i += CH) {
+    s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+  }
+  return btoa(s);
+}
+
+/* 探测服务器通道（api.php 是否存在） */
+function detectApi() {
+  return fetch('api.php?ping=1', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { return (j && j.ok) ? j : null; })
+    .catch(function () { return null; });
+}
+
+/* 通道 A：发到自己服务器的 api.php */
+function serverPublish(zipBlob, pass, onStep) {
+  var fd = new FormData();
+  fd.append('pass', pass);
+  fd.append('zip', zipBlob, 'pkg.zip');
+  onStep('上传到服务器…');
+  return fetch('api.php', { method: 'POST', body: fd }).then(function (r) {
+    return r.text().then(function (t) {
+      var j;
+      try { j = JSON.parse(t); } catch (e) { throw new Error('服务器返回异常：' + t.slice(0, 160)); }
+      if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      return j;
+    });
+  });
+}
+
+/* 通道 B：直接提交到 GitHub 仓库（Git Data API，一次提交） */
+function githubPublish(files, cfg, onStep) {
+  var base = 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo;
+  var headers = {
+    'Authorization': 'token ' + cfg.token,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json'
+  };
+  function call(method, url, body) {
+    return fetch(url, {
+      method: method, headers: headers,
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = JSON.parse(t); } catch (e) { }
+        if (!r.ok) throw new Error((j && j.message) ? j.message : ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  var list = files.filter(function (f) { return f.name !== '上传说明.txt'; });
+  onStep('读取分支 ' + cfg.branch + '…');
+  return call('GET', base + '/git/ref/heads/' + cfg.branch)
+    .then(function (ref) {
+      var sha = ref.object.sha;
+      return call('GET', base + '/git/commits/' + sha).then(function (c) {
+        return { commitSha: sha, treeSha: c.tree.sha };
+      });
+    })
+    .then(function (ctx) {
+      var acc = [], p = Promise.resolve();
+      list.forEach(function (f, i) {
+        p = p.then(function () {
+          onStep('上传文件 ' + (i + 1) + '/' + list.length + '：' + f.name);
+          return call('POST', base + '/git/blobs', {
+            content: bytesToBase64(f.data), encoding: 'base64'
+          }).then(function (b) {
+            acc.push({ path: f.name, mode: '100644', type: 'blob', sha: b.sha });
+          });
+        });
+      });
+      return p.then(function () { return { ctx: ctx, tree: acc }; });
+    })
+    .then(function (o) {
+      onStep('写入目录树…');
+      return call('POST', base + '/git/trees', { base_tree: o.ctx.treeSha, tree: o.tree })
+        .then(function (t) { return { ctx: o.ctx, tree: t.sha }; });
+    })
+    .then(function (o) {
+      onStep('创建提交…');
+      return call('POST', base + '/git/commits', {
+        message: '发布方案页：' + cfg.message, tree: o.tree, parents: [o.ctx.commitSha]
+      });
+    })
+    .then(function (c) {
+      onStep('推送到 ' + cfg.branch + '…');
+      return call('PATCH', base + '/git/refs/heads/' + cfg.branch, { sha: c.sha, force: false });
+    });
 }
 
 /* ---------------- 6. 浏览器端交互 ---------------- */
@@ -417,7 +516,8 @@ function initAdmin() {
     var date = $('fDate').value.trim() || '2026 . 12';
     var page = $('fPage').value.trim().replace(/\.html$/i, '');
     var slug = $('fSlug').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
-    return { name: name, unit: unit, client: client, date: date, page: page, slug: slug };
+    var prefix = $('imgMode').value === 'rel' ? 'rel' : 'cdn';
+    return { name: name, unit: unit, client: client, date: date, page: page, slug: slug, prefix: prefix };
   }
 
   $('fPage').addEventListener('blur', function () {
@@ -447,10 +547,54 @@ function initAdmin() {
     return errs;
   }
 
-  $('buildBtn').addEventListener('click', function () {
+  /* --- 发布通道设置 --- */
+  var CH = { server: null };
+
+  function loadCfg() {
+    var g = {};
+    try { g = JSON.parse(localStorage.getItem('shanyu_gh') || '{}'); } catch (e) { }
+    $('ghOwner').value = g.owner || '1356050797';
+    $('ghRepo').value = g.repo || 'shanyu-space-proposal';
+    $('ghBranch').value = g.branch || 'main';
+    $('ghToken').value = g.token || '';
+    $('svrPass').value = localStorage.getItem('shanyu_svr') || '';
+  }
+  function saveCfg() {
+    localStorage.setItem('shanyu_gh', JSON.stringify({
+      owner: $('ghOwner').value.trim(),
+      repo: $('ghRepo').value.trim(),
+      branch: $('ghBranch').value.trim() || 'main',
+      token: $('ghToken').value.trim()
+    }));
+    localStorage.setItem('shanyu_svr', $('svrPass').value.trim());
+    renderChannel();
+  }
+  function ghCfg() {
+    return {
+      owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(),
+      branch: $('ghBranch').value.trim() || 'main', token: $('ghToken').value.trim()
+    };
+  }
+  function renderChannel() {
+    var g = ghCfg(), hasGh = !!(g.owner && g.repo && g.token);
+    var txt = [];
+    if (CH.server) txt.push('服务器通道：已连接（api.php ' + (CH.server.php || '') + '）');
+    else txt.push('服务器通道：未检测到 api.php');
+    txt.push(hasGh ? 'GitHub 通道：已填令牌' : 'GitHub 通道：未填令牌');
+    $('chanState').textContent = txt.join('　｜　');
+  }
+  $('saveCfg').addEventListener('click', saveCfg);
+  $('clearToken').addEventListener('click', function () {
+    $('ghToken').value = '';
+    saveCfg();
+    $('pubMsg').textContent = '已清除本机保存的令牌。';
+  });
+
+  /* --- 收集并生成 --- */
+  function prepare(cb) {
     var p = collect();
     var errs = validate(p);
-    $('buildMsg').textContent = errs.length ? errs.join('；') : '';
+    $('pubMsg').textContent = errs.length ? errs.join('；') : '';
     if (errs.length) return;
 
     var project = Object.assign({}, p, {
@@ -478,7 +622,7 @@ function initAdmin() {
         });
       });
 
-      var cover = CDN + project.slug + '/ref/' + project.rooms[0].key + '-0.' + extOf(project.rooms[0].files[0]);
+      var cover = (project.prefix === 'rel' ? '' : CDN) + project.slug + '/ref/' + project.rooms[0].key + '-0.' + extOf(project.rooms[0].files[0]);
       var entry = {
         name: p.name,
         unit: p.unit,
@@ -491,19 +635,65 @@ function initAdmin() {
       };
       var entries = state.entries.concat([entry]);
       var pkg = makePackage(project, state.tpl, state.indexText, entries);
+      cb(pkg, entries, p);
+    });
+  }
 
+  function setMsg(t) { $('pubMsg').textContent = t; }
+
+  /* 统一发布：服务器优先，其次 GitHub */
+  function runPublish(files, blob, label) {
+    if (CH.server) {
+      var pass = $('svrPass').value.trim();
+      if (!pass) return Promise.reject(new Error('请先填写服务器口令（api.php 里设置的）'));
+      return serverPublish(blob, pass, setMsg);
+    }
+    if (ghCfg().token) {
+      return githubPublish(files, Object.assign(ghCfg(), { message: label }), setMsg);
+    }
+    return Promise.reject(new Error('还没有可用通道：填 GitHub 令牌，或把 api.php 放到自己服务器上；也可以点「只下载 zip」手动上传'));
+  }
+
+  /* --- 一键发布 --- */
+  $('pubBtn').addEventListener('click', function () {
+    prepare(function (pkg, entries, p) {
+      setMsg('准备发布…');
+      $('pubBtn').disabled = true;
+      runPublish(pkg.files, pkg.blob, p.name + ' ' + p.unit)
+        .then(function (res) {
+          state.entries = entries;
+          renderList();
+          var extra = (res && res.count) ? '，写入 ' + res.count + ' 个文件' : '';
+          setMsg('已发布：' + p.page + '.html' + extra + '。' + (CH.server ? '' : 'Pages 构建约需 1 分钟。'));
+        })
+        .catch(function (err) {
+          setMsg('发布失败：' + err.message);
+        })
+        .then(function () { $('pubBtn').disabled = false; });
+    });
+  });
+
+  /* --- 只下载 zip --- */
+  $('buildBtn').addEventListener('click', function () {
+    prepare(function (pkg, entries, p) {
       var url = URL.createObjectURL(pkg.blob);
       var a = document.createElement('a');
       a.href = url;
       a.download = p.slug + '-项目包.zip';
       a.click();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-
       state.entries = entries;
       renderList();
-      $('buildMsg').textContent = '已生成 ' + pkg.names.length + ' 个文件，开始下载。';
+      setMsg('已生成 ' + pkg.names.length + ' 个文件，开始下载。');
     });
   });
+
+  loadCfg();
+  detectApi().then(function (info) {
+    CH.server = info;
+    renderChannel();
+  });
+  renderChannel();
 
   /* --- 清单 --- */
   function renderList() {
@@ -555,6 +745,19 @@ function initAdmin() {
     a.download = 'index.html';
     a.click();
     $('listMsg').textContent = '已导出 index.html（' + state.entries.length + ' 个项目），替换站点的同名文件即可。';
+  });
+
+  $('pubIndex').addEventListener('click', function () {
+    if (!state.indexText) { $('listMsg').textContent = '还没有读到 index.html。'; return; }
+    var out = buildIndex(state.indexText, state.entries);
+    var data = new TextEncoder().encode(out);
+    var blown = makeZip([{ name: 'index.html', data: data }]);
+    $('pubIndex').disabled = true;
+    $('listMsg').textContent = '正在发布索引…';
+    runPublish([{ name: 'index.html', data: data }], blown, '更新方案索引')
+      .then(function () { $('listMsg').textContent = '索引已发布（' + state.entries.length + ' 个项目）。'; })
+      .catch(function (e) { $('listMsg').textContent = '发布失败：' + e.message; })
+      .then(function () { $('pubIndex').disabled = false; });
   });
 
   renderRooms();

@@ -125,6 +125,13 @@ input:focus{border-bottom-color:var(--ink)}
       <div class="field"><label class="f">日期</label><input type="text" id="fDate" placeholder="2026 . 12"></div>
       <div class="field"><label class="f">页面文件名（不含 .html）</label><input type="text" id="fPage" placeholder="jinke-20-2003"></div>
       <div class="field"><label class="f">图片目录名（英文）</label><input type="text" id="fSlug" placeholder="jinke2003"></div>
+      <div class="field"><label class="f">图片地址</label>
+        <select id="imgMode">
+          <option value="cdn">jsDelivr 加速（GitHub Pages 用）</option>
+          <option value="rel">本站相对路径（放自己服务器用）</option>
+        </select>
+        <div class="hint">放自己服务器时选第二项：图片直接跟页面一起走，不依赖任何外部 CDN。</div>
+      </div>
     </div>
   </section>
 
@@ -152,13 +159,25 @@ input:focus{border-bottom-color:var(--ink)}
   </section>
 
   <section>
-    <h2>04 生成项目包 <em>BUILD</em></h2>
-    <p class="sub">打包内容：新页面 html、更新后的 index.html、图纸与参考图、一份上传说明。</p>
-    <div class="row2">
-      <button class="btn" type="button" id="buildBtn">生成并下载 zip</button>
+    <h2>04 发布 <em>PUBLISH</em></h2>
+    <p class="sub" id="chanState">正在检测发布通道…</p>
+    <div class="grid" style="margin-bottom:6px">
+      <div class="field"><label class="f">GitHub 账号</label><input type="text" id="ghOwner" placeholder="1356050797"></div>
+      <div class="field"><label class="f">仓库</label><input type="text" id="ghRepo" placeholder="shanyu-space-proposal"></div>
+      <div class="field"><label class="f">分支</label><input type="text" id="ghBranch" placeholder="main"></div>
+      <div class="field"><label class="f">服务器口令（api.php）</label><input type="password" id="svrPass" placeholder="自己设的口令"></div>
     </div>
-    <div class="msg" id="buildMsg"></div>
-    <div class="tip">不会自动改动线上任何文件。解压后自己替换站点里的同名文件即可。</div>
+    <div class="field"><label class="f">GitHub 令牌（只存在你本机浏览器，不会写进文件）</label><input type="password" id="ghToken" placeholder="ghp_..."></div>
+    <div class="row2">
+      <button class="btn ghost" type="button" id="saveCfg">保存设置</button>
+      <button class="mini" type="button" id="clearToken">清除令牌</button>
+    </div>
+    <div class="row2">
+      <button class="btn" type="button" id="pubBtn">一键发布</button>
+      <button class="btn ghost" type="button" id="buildBtn">只下载 zip</button>
+    </div>
+    <div class="msg" id="pubMsg"></div>
+    <div class="tip">有 <code>api.php</code> 就写自己服务器（最快）；没有就提交到 GitHub（约 1 分钟后上线）；都没有就下载 zip 手动上传。</div>
   </section>
 
   <section>
@@ -166,27 +185,38 @@ input:focus{border-bottom-color:var(--ink)}
     <p class="sub">直接读现有 index.html 的清单，可改名、调顺序、删除，再导出新的 index.html。</p>
     <div id="list"></div>
     <div class="row2">
-      <button class="btn ghost" type="button" id="exportIndex">导出 index.html</button>
+      <button class="btn" type="button" id="pubIndex">发布索引</button>
+      <button class="btn ghost" type="button" id="exportIndex">只下载 index.html</button>
     </div>
     <div class="msg" id="listMsg"></div>
   </section>
 
   <section>
-    <h2>06 上传与搬迁 <em>DEPLOY</em></h2>
+    <h2>06 发布通道说明 <em>DEPLOY</em></h2>
     <div class="doc">
-      <p><b>放到 GitHub（当前方式）</b></p>
+      <p><b>A · 现在就能一键上线（GitHub）</b></p>
       <ol>
-        <li>解压 zip，得到 <code>新页面.html</code>、<code>index.html</code>、<code>图片目录/</code></li>
-        <li>在仓库根目录上传这些文件与文件夹（GitHub 网页可以直接拖进去）</li>
-        <li>等一分钟（Pages 构建），打开 <code>站点地址/新页面.html</code> 检查</li>
+        <li>打开 GitHub → Settings → Developer settings → Personal access tokens → 生成一个 token，权限只勾 <code>Contents: Read and write</code></li>
+        <li>回到本页，把 token 粘进「GitHub 令牌」，点保存设置</li>
+        <li>之后每次填完项目，点「一键发布」，约 1 分钟后线上就能看到</li>
       </ol>
-      <p style="margin-top:18px"><b>搬到自己的服务器</b></p>
+      <div class="tip">令牌只保存在你这台电脑的浏览器里（localStorage），不会写进仓库文件；换电脑要重新填一次。</div>
+
+      <p style="margin-top:18px"><b>B · 买好服务器之后（一步到位）</b></p>
       <ol>
-        <li>把整个站点目录（所有 html、图片文件夹、<code>_template.html</code>、<code>admin.html</code>、<code>admin.js</code>）原样拷到服务器站点根目录</li>
-        <li>nginx 指向该目录即可，纯静态、不需要数据库和后台程序</li>
-        <li>想继续用加速链接就保持 <code>CDN</code> 常量不变；想直接读本机图片，就把各页面里的 <code>const CDN=...</code> 改成 <code>'/'</code></li>
+        <li>把整个站点目录拷到服务器，nginx 站点根目录指过去（纯静态，不需要数据库）</li>
+        <li>把仓库里的 <code>api.php</code> 放到站点根目录，打开改其中的 <code>$PASS</code> 口令（默认要改）</li>
+        <li>确保 PHP 可用：<code>php-fpm</code> + nginx 的 <code>location ~ \.php$</code> 正常，且装了 <code>zip</code> 扩展</li>
+        <li>本页刷新，顶部会显示「服务器通道：已连接」，填上口令后「一键发布」就是直接写入服务器，不用再下载</li>
       </ol>
-      <div class="tip">后台没有数据库，所有数据都在这些文件里。换服务器＝拷目录，不用导出导入。</div>
+      <div class="tip">api.php 只接受 <code>html/js/css/图片/txt</code> 这类静态文件，拒绝 .php 等可执行文件，并做了路径穿越检查。</div>
+
+      <p style="margin-top:18px"><b>C · 目录结构与搬迁</b></p>
+      <ol>
+        <li>整套站点＝所有 html ＋ 各项目图片文件夹 ＋ <code>_template.html</code> ＋ <code>admin.html</code> ＋ <code>admin.js</code> ＋ <code>api.php</code></li>
+        <li>换服务器＝把这堆文件原样拷过去（整目录打包上传解压最省事），后台照样能用，不用导出导入</li>
+        <li>不想再依赖 jsDelivr：新建页面时「图片地址」选「本站相对路径」，图片就跟页面一起走；老页面把里面的 <code>const CDN='…'</code> 改成 <code>'/'</code> 即可</li>
+      </ol>
     </div>
   </section>
 
