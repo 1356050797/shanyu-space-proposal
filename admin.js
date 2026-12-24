@@ -1,0 +1,567 @@
+/* =========================================================
+   山屿空间 · 方案汇报站 管理后台（纯静态，无后端）
+   生成物只有两样：新页面 html + 更新后的 index.html
+   线上/服务器上的文件仍由你手动替换，程序不会改动任何现有页面
+   ========================================================= */
+
+var CDN = 'https://cdn.jsdelivr.net/gh/1356050797/shanyu-space-proposal@main/';
+var ADMIN_PASS = 'shanyu2026';
+
+/* ---------------- 小工具 ---------------- */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function extOf(file) {
+  var n = (file.name || '').toLowerCase();
+  var m = /\.(jpe?g|png|webp)$/.exec(n);
+  if (m) return m[1] === 'jpeg' ? 'jpg' : m[1];
+  if (file.type === 'image/png') return 'png';
+  if (file.type === 'image/webp') return 'webp';
+  return 'jpg';
+}
+function schemeEn(i) { return String.fromCharCode(65 + i); }
+
+/* ---------------- 1. 页面数据块 ---------------- */
+function buildDataBlock(project) {
+  var slug = project.slug;
+  var lines = [];
+  lines.push('const IMG = {');
+  var imgParts = project.rooms.map(function (r) {
+    var arr = r.files.map(function (f, i) {
+      return "CDN+'" + slug + '/ref/' + r.key + '-' + i + '.' + extOf(f) + "'";
+    });
+    return '  ' + r.key + ':[' + arr.join(',') + ']';
+  });
+  lines.push(imgParts.join(',\n'));
+  lines.push('};');
+  lines.push('const ROOMS=[');
+  var roomParts = project.rooms.map(function (r, i) {
+    return "  {key:'" + r.key + "', no:'" + pad2(i + 1) + "', name:'" + esc(r.name) +
+      "', en:'" + esc(r.en) + "'}";
+  });
+  lines.push(roomParts.join(',\n'));
+  lines.push('];');
+  return lines.join('\n');
+}
+
+function buildPlansBlock(project) {
+  var slug = project.slug;
+  var orig = "src:CDN+'" + slug + '/plan-original.' + extOf(project.planOriginal) + "'";
+  var schemes = project.plans.map(function (f, i) {
+    return "    {label:'方案" + '一二三四五六七八九十'[i] + "',en:'SCHEME " + schemeEn(i) +
+      "',src:CDN+'" + slug + '/plan-' + (i + 1) + '.' + extOf(f) + "'}";
+  });
+  return [
+    'const PLAN_DATA={',
+    "  original:{label:'原始结构',en:'ORIGINAL'," + orig + '},',
+    '  schemes:[',
+    schemes.join(',\n'),
+    '  ]',
+    '};'
+  ].join('\n');
+}
+
+/* ---------------- 2. 生成页面 ---------------- */
+function buildPage(tpl, project) {
+  var slug = project.slug;
+  var planOrigUrl = CDN + slug + '/plan-original.' + extOf(project.planOriginal);
+  var planFirstUrl = CDN + slug + '/plan-1.' + extOf(project.plans[0]);
+
+  var out = tpl;
+  out = out.replace(/\{\{TITLE\}\}/g, esc(project.name) + ' ' + esc(project.unit) + '｜方案简报');
+  out = out.replace(/\{\{PROJECT\}\}/g, esc(project.name));
+  out = out.replace(/\{\{UNIT\}\}/g, esc(project.unit));
+  out = out.replace(/\{\{CLIENT\}\}/g, esc(project.client));
+  out = out.replace(/\{\{DATE\}\}/g, esc(project.date));
+  out = out.replace(/\{\{DATA\}\}/g, buildDataBlock(project));
+  out = out.replace(/\{\{PLANS\}\}/g, buildPlansBlock(project));
+  out = out.replace(/\{\{PLAN_ORIGINAL\}\}/g, planOrigUrl);
+  out = out.replace(/\{\{PLAN_FIRST\}\}/g, planFirstUrl);
+  return out;
+}
+
+/* ---------------- 3. 解析 / 重建 index.html 的 PROPOSALS ---------------- */
+function findArrayRange(text, varName) {
+  var key = 'const ' + varName;
+  var start = text.indexOf(key);
+  if (start < 0) return null;
+  var open = text.indexOf('[', start);
+  if (open < 0) return null;
+  var depth = 0, inStr = null, esc2 = false;
+  for (var i = open; i < text.length; i++) {
+    var ch = text[i];
+    if (inStr) {
+      if (esc2) { esc2 = false; continue; }
+      if (ch === '\\') { esc2 = true; continue; }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { inStr = ch; continue; }
+    if (ch === '[') depth++;
+    else if (ch === ']') { depth--; if (depth === 0) return { open: open, close: i }; }
+  }
+  return null;
+}
+
+function splitBlocks(inner) {
+  var blocks = [], depth = 0, inStr = null, esc2 = false, start = -1;
+  for (var i = 0; i < inner.length; i++) {
+    var ch = inner[i];
+    if (inStr) {
+      if (esc2) { esc2 = false; continue; }
+      if (ch === '\\') { esc2 = true; continue; }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { inStr = ch; continue; }
+    if (ch === '{') { if (depth === 0) start = i; depth++; }
+    else if (ch === '}') { depth--; if (depth === 0 && start >= 0) { blocks.push(inner.slice(start, i + 1)); start = -1; } }
+  }
+  return blocks;
+}
+
+function parseEntries(indexText, varName) {
+  var range = findArrayRange(indexText, varName || 'PROPOSALS');
+  if (!range) return null;
+  var inner = indexText.slice(range.open + 1, range.close);
+  var blocks = splitBlocks(inner);
+  return blocks.map(function (b) {
+    var o = {};
+    var re = /(\w+)\s*:\s*'((?:[^'\\]|\\.)*)'|(\w+)\s*:\s*(-?\d+(?:\.\d+)?)/g, m;
+    while ((m = re.exec(b))) {
+      if (m[1] !== undefined) o[m[1]] = m[2].replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+      else o[m[3]] = Number(m[4]);
+    }
+    return o;
+  });
+}
+
+function entryText(e, i) {
+  var order = ['no', 'name', 'unit', 'client', 'date', 'spaces', 'shots', 'href', 'cover'];
+  var lines = [];
+  order.forEach(function (k) {
+    if (e[k] === undefined || e[k] === null || e[k] === '') return;
+    var v = (typeof e[k] === 'number') ? e[k] : "'" + esc(e[k]) + "'";
+    lines.push('    ' + k + ':' + v);
+  });
+  return '  {\n' + lines.join(',\n') + '\n  }';
+}
+
+function buildIndex(indexText, entries) {
+  var range = findArrayRange(indexText, 'PROPOSALS');
+  if (!range) return null;
+  var body = entries.map(function (e, i) {
+    var copy = Object.assign({}, e);
+    copy.no = pad2(i + 1);
+    return entryText(copy, i);
+  }).join(',\n');
+  var arr = 'const PROPOSALS = [\n' + body + (body ? '\n' : '');
+  return indexText.slice(0, indexText.indexOf('const PROPOSALS')) + arr + indexText.slice(range.close);
+}
+
+/* ---------------- 4. 极简 ZIP（store，无压缩） ---------------- */
+var CRC_TABLE = (function () {
+  var t = new Uint32Array(256);
+  for (var n = 0; n < 256; n++) {
+    var c = n;
+    for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8) {
+  var c = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function makeZip(files) {
+  var enc = new TextEncoder();
+  var parts = [], central = [], offset = 0;
+  files.forEach(function (f) {
+    var name = enc.encode(f.name);
+    var data = f.data;
+    var crc = crc32(data);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true);
+    lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true);
+    lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true);
+    lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    central.push({ name: name, crc: crc, size: data.length, offset: offset });
+    offset += 30 + name.length + data.length;
+  });
+  var cdStart = offset, cdParts = [];
+  central.forEach(function (c) {
+    var d = new DataView(new ArrayBuffer(46));
+    d.setUint32(0, 0x02014b50, true);
+    d.setUint16(4, 20, true);
+    d.setUint16(6, 20, true);
+    d.setUint16(8, 0x0800, true);
+    d.setUint16(10, 0, true);
+    d.setUint16(12, 0, true);
+    d.setUint16(14, 0x21, true);
+    d.setUint32(16, c.crc, true);
+    d.setUint32(20, c.size, true);
+    d.setUint32(24, c.size, true);
+    d.setUint16(28, c.name.length, true);
+    d.setUint16(30, 0, true);
+    d.setUint16(32, 0, true);
+    d.setUint16(34, 0, true);
+    d.setUint16(36, 0, true);
+    d.setUint32(38, 0, true);
+    d.setUint32(42, c.offset, true);
+    cdParts.push(new Uint8Array(d.buffer), c.name);
+    offset += 46 + c.name.length;
+  });
+  var eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(8, central.length, true);
+  eocd.setUint16(10, central.length, true);
+  eocd.setUint32(12, offset - cdStart, true);
+  eocd.setUint32(16, cdStart, true);
+  return new Blob(parts.concat(cdParts, [new Uint8Array(eocd.buffer)]), { type: 'application/zip' });
+}
+
+/* ---------------- 5. 组装整包 ---------------- */
+function makePackage(project, tpl, indexText, entries) {
+  var files = [];
+  var slug = project.slug;
+  var pageHtml = buildPage(tpl, project);
+  var newIndex = buildIndex(indexText, entries);
+  files.push({ name: project.page + '.html', data: new TextEncoder().encode(pageHtml) });
+  files.push({ name: 'index.html', data: new TextEncoder().encode(newIndex) });
+  files.push({
+    name: slug + '/plan-original.' + extOf(project.planOriginal),
+    data: project.planOriginal.data
+  });
+  project.plans.forEach(function (f, i) {
+    files.push({ name: slug + '/plan-' + (i + 1) + '.' + extOf(f), data: f.data });
+  });
+  project.rooms.forEach(function (r) {
+    r.files.forEach(function (f, i) {
+      files.push({ name: slug + '/ref/' + r.key + '-' + i + '.' + extOf(f), data: f.data });
+    });
+  });
+  files.push({ name: '上传说明.txt', data: new TextEncoder().encode(readme(project)) });
+  return { blob: makeZip(files), pageHtml: pageHtml, indexHtml: newIndex, names: files.map(f => f.name) };
+}
+
+function readme(p) {
+  return [
+    '山屿空间 · 方案汇报站 新增项目包',
+    '',
+    '1) 把 ' + p.page + '.html 放到站点根目录（与 index.html 同级）',
+    '2) 把 ' + p.slug + '/ 整个文件夹放到站点根目录',
+    '3) 用包里的 index.html 覆盖站点的 index.html（原有项目条目保持不变）',
+    '4) 推到 GitHub 或上传到自己服务器的同一目录，刷新即可看到',
+    '',
+    '页面地址：/' + p.page + '.html',
+    '图片目录：/' + p.slug + '/',
+    '',
+    '迁移到自己服务器时：把站点所有文件原样拷贝到 nginx 站点根目录即可，',
+    '无需数据库、无需后端；若图片仍想走加速，可继续用 jsDelivr，',
+    '也可以把 _template.html 里的 CDN 常量改成你自己服务器的绝对路径。'
+  ].join('\n');
+}
+
+/* ---------------- 6. 浏览器端交互 ---------------- */
+function initAdmin() {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {
+    tpl: null,
+    indexText: null,
+    entries: [],
+    rooms: [],
+    planOriginal: null,
+    plans: []
+  };
+
+  /* --- 口令 --- */
+  var gate = $('gate'), app = $('app');
+  function unlock() { gate.hidden = true; app.hidden = false; }
+  if (localStorage.getItem('shanyu_admin')) unlock();
+  $('gateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('gatePass').value.trim() === ADMIN_PASS) {
+      localStorage.setItem('shanyu_admin', '1');
+      unlock();
+    } else {
+      $('gateErr').textContent = '口令不对';
+    }
+  });
+
+  /* --- 素材加载 --- */
+  function loadBase() {
+    var jobs = [];
+    jobs.push(fetch('_template.html').then(function (r) { return r.text(); }).then(function (t) {
+      state.tpl = t;
+    }).catch(function () { }));
+    jobs.push(fetch('index.html').then(function (r) { return r.text(); }).then(function (t) {
+      state.indexText = t;
+      state.entries = parseEntries(t, 'PROPOSALS') || [];
+    }).catch(function () { }));
+    Promise.all(jobs).then(function () {
+      var miss = [];
+      if (!state.tpl) miss.push('_template.html');
+      if (!state.indexText) miss.push('index.html');
+      $('loadState').textContent = miss.length
+        ? '没能自动读取：' + miss.join('、') + '（本地双击打开时会这样，请在下面手动选择这两个文件）'
+        : '已读取模板与索引，可以开始新增。';
+      $('manualLoad').hidden = miss.length === 0;
+      renderList();
+    });
+  }
+
+  $('pickTpl').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (t) { state.tpl = t; checkReady(); });
+  });
+  $('pickIndex').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (t) {
+      state.indexText = t;
+      state.entries = parseEntries(t, 'PROPOSALS') || [];
+      checkReady(); renderList();
+    });
+  });
+  function checkReady() {
+    var ready = !!(state.tpl && state.indexText);
+    $('loadState').textContent = ready ? '模板与索引已就绪。' : '还缺模板或索引文件。';
+  }
+
+  /* --- 平面方案 --- */
+  $('pickOriginal').addEventListener('change', function (e) {
+    state.planOriginal = e.target.files[0] || null;
+    $('originalName').textContent = state.planOriginal ? state.planOriginal.name : '未选择';
+  });
+  $('pickPlans').addEventListener('change', function (e) {
+    state.plans = [].slice.call(e.target.files);
+    $('plansName').textContent = state.plans.length
+      ? state.plans.map(function (f, i) { return '方案' + '一二三四五六七八九十'[i]; }).join(' / ') + '（共 ' + state.plans.length + ' 张）'
+      : '未选择';
+  });
+
+  /* --- 空间与参考图 --- */
+  function defaultRooms() {
+    return [
+      { key: 'living', name: '客餐厅', en: 'LIVING & DINING' },
+      { key: 'island', name: '餐岛一体', en: 'ISLAND DINING' },
+      { key: 'kitchen', name: '厨房', en: 'KITCHEN' },
+      { key: 'study', name: '书房', en: 'STUDY' },
+      { key: 'bath', name: '卫生间', en: 'BATHROOM' },
+      { key: 'mud', name: '落尘区', en: 'MUDROOM' },
+      { key: 'entry', name: '入户绿植区', en: 'ENTRY GREEN' }
+    ].map(function (r) { r.files = []; return r; });
+  }
+  state.rooms = defaultRooms();
+
+  function renderRooms() {
+    var box = $('rooms');
+    box.innerHTML = '';
+    state.rooms.forEach(function (r, idx) {
+      var wrap = document.createElement('div');
+      wrap.className = 'room';
+      wrap.innerHTML =
+        '<div class="room-top">' +
+        '<span class="room-no">' + pad2(idx + 1) + '</span>' +
+        '<input class="in name" value="' + r.name + '" placeholder="空间名">' +
+        '<input class="in en" value="' + r.en + '" placeholder="英文名">' +
+        '<input class="in key" value="' + r.key + '" placeholder="英文键">' +
+        '<button type="button" class="mini del">删除</button>' +
+        '</div>' +
+        '<div class="room-files"><label class="upload">选择图片<input type="file" accept="image/*" multiple hidden></label>' +
+        '<span class="cnt">' + r.files.length + ' 张</span><div class="thumbs"></div></div>';
+      var nameIn = wrap.querySelector('.name'), enIn = wrap.querySelector('.en'), keyIn = wrap.querySelector('.key');
+      nameIn.addEventListener('input', function () { r.name = nameIn.value; });
+      enIn.addEventListener('input', function () { r.en = enIn.value; });
+      keyIn.addEventListener('input', function () { r.key = keyIn.value.replace(/[^a-zA-Z0-9_-]/g, ''); keyIn.value = r.key; });
+      wrap.querySelector('.del').addEventListener('click', function () {
+        state.rooms.splice(idx, 1); renderRooms();
+      });
+      var fileInput = wrap.querySelector('input[type=file]');
+      fileInput.addEventListener('change', function (e) {
+        r.files = [].slice.call(e.target.files);
+        renderRooms();
+      });
+      var thumbs = wrap.querySelector('.thumbs');
+      r.files.slice(0, 12).forEach(function (f) {
+        var im = document.createElement('img');
+        im.src = URL.createObjectURL(f);
+        thumbs.appendChild(im);
+      });
+      box.appendChild(wrap);
+    });
+  }
+  $('addRoom').addEventListener('click', function () {
+    state.rooms.push({ key: 'room' + (state.rooms.length + 1), name: '新空间', en: 'NEW SPACE', files: [] });
+    renderRooms();
+  });
+  $('resetRooms').addEventListener('click', function () {
+    state.rooms = defaultRooms(); renderRooms();
+  });
+
+  /* --- 生成 --- */
+  function collect() {
+    var name = $('fName').value.trim();
+    var unit = $('fUnit').value.trim();
+    var client = $('fClient').value.trim();
+    var date = $('fDate').value.trim() || '2026 . 12';
+    var page = $('fPage').value.trim().replace(/\.html$/i, '');
+    var slug = $('fSlug').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    return { name: name, unit: unit, client: client, date: date, page: page, slug: slug };
+  }
+
+  $('fPage').addEventListener('blur', function () {
+    if (!$('fSlug').value.trim()) {
+      $('fSlug').value = $('fPage').value.replace(/[^a-zA-Z0-9]/g, '');
+    }
+  });
+
+  function validate(p) {
+    var errs = [];
+    if (!state.tpl) errs.push('缺少模板 _template.html');
+    if (!state.indexText) errs.push('缺少 index.html');
+    if (!p.name) errs.push('项目名必填');
+    if (!p.unit) errs.push('房号必填');
+    if (!p.client) errs.push('客户必填');
+    if (!p.page) errs.push('页面文件名必填（如 jinke-20-2003）');
+    if (!p.slug) errs.push('图片目录名必填（英文，如 jinke2003）');
+    if (!state.planOriginal) errs.push('请选择原始结构图');
+    if (!state.plans.length) errs.push('请选择至少一张平面方案图');
+    var rooms = state.rooms.filter(function (r) { return r.files.length; });
+    if (!rooms.length) errs.push('至少给一个空间上传参考图');
+    var keys = rooms.map(function (r) { return r.key; });
+    if (new Set(keys).size !== keys.length) errs.push('空间英文键有重复');
+    state.rooms.forEach(function (r) {
+      if (r.files.length && !/^[a-zA-Z0-9_-]+$/.test(r.key)) errs.push('空间英文键只能用字母数字：' + r.name);
+    });
+    return errs;
+  }
+
+  $('buildBtn').addEventListener('click', function () {
+    var p = collect();
+    var errs = validate(p);
+    $('buildMsg').textContent = errs.length ? errs.join('；') : '';
+    if (errs.length) return;
+
+    var project = Object.assign({}, p, {
+      planOriginal: state.planOriginal,
+      plans: state.plans,
+      rooms: state.rooms.filter(function (r) { return r.files.length; })
+    });
+
+    var readJobs = [];
+    readJobs.push(state.planOriginal.arrayBuffer());
+    state.plans.forEach(function (f) { readJobs.push(f.arrayBuffer()); });
+    project.rooms.forEach(function (r) {
+      r.files.forEach(function (f) { readJobs.push(f.arrayBuffer()); });
+    });
+
+    Promise.all(readJobs).then(function (bufs) {
+      var k = 0;
+      project.planOriginal = { name: state.planOriginal.name, type: state.planOriginal.type, data: new Uint8Array(bufs[k++]) };
+      project.plans = state.plans.map(function (f) {
+        return { name: f.name, type: f.type, data: new Uint8Array(bufs[k++]) };
+      });
+      project.rooms.forEach(function (r) {
+        r.files = r.files.map(function (f) {
+          return { name: f.name, type: f.type, data: new Uint8Array(bufs[k++]) };
+        });
+      });
+
+      var cover = CDN + project.slug + '/ref/' + project.rooms[0].key + '-0.' + extOf(project.rooms[0].files[0]);
+      var entry = {
+        name: p.name,
+        unit: p.unit,
+        client: p.client,
+        date: p.date,
+        spaces: project.rooms.length,
+        shots: project.rooms.reduce(function (n, r) { return n + r.files.length; }, 0),
+        href: p.page + '.html',
+        cover: cover
+      };
+      var entries = state.entries.concat([entry]);
+      var pkg = makePackage(project, state.tpl, state.indexText, entries);
+
+      var url = URL.createObjectURL(pkg.blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = p.slug + '-项目包.zip';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+
+      state.entries = entries;
+      renderList();
+      $('buildMsg').textContent = '已生成 ' + pkg.names.length + ' 个文件，开始下载。';
+    });
+  });
+
+  /* --- 清单 --- */
+  function renderList() {
+    var box = $('list');
+    if (!state.entries.length) { box.innerHTML = '<p class="hint">还没有读到项目清单。</p>'; return; }
+    box.innerHTML = '';
+    state.entries.forEach(function (e, i) {
+      var row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML =
+        '<span class="idx">' + pad2(i + 1) + '</span>' +
+        '<input class="in nm" value="' + (e.name || '') + '">' +
+        '<input class="in un" value="' + (e.unit || '') + '">' +
+        '<input class="in cl" value="' + (e.client || '') + '">' +
+        '<input class="in dt" value="' + (e.date || '') + '">' +
+        '<input class="in sp" value="' + (e.spaces || 0) + '">' +
+        '<input class="in sh" value="' + (e.shots || 0) + '">' +
+        '<button type="button" class="mini up">↑</button>' +
+        '<button type="button" class="mini down">↓</button>' +
+        '<button type="button" class="mini del">删除</button>';
+      row.querySelector('.nm').addEventListener('input', function (ev) { e.name = ev.target.value; });
+      row.querySelector('.un').addEventListener('input', function (ev) { e.unit = ev.target.value; });
+      row.querySelector('.cl').addEventListener('input', function (ev) { e.client = ev.target.value; });
+      row.querySelector('.dt').addEventListener('input', function (ev) { e.date = ev.target.value; });
+      row.querySelector('.sp').addEventListener('input', function (ev) { e.spaces = Number(ev.target.value) || 0; });
+      row.querySelector('.sh').addEventListener('input', function (ev) { e.shots = Number(ev.target.value) || 0; });
+      row.querySelector('.up').addEventListener('click', function () {
+        if (i === 0) return;
+        var t = state.entries[i - 1]; state.entries[i - 1] = e; state.entries[i] = t; renderList();
+      });
+      row.querySelector('.down').addEventListener('click', function () {
+        if (i === state.entries.length - 1) return;
+        var t = state.entries[i + 1]; state.entries[i + 1] = e; state.entries[i] = t; renderList();
+      });
+      row.querySelector('.del').addEventListener('click', function () {
+        if (!confirm('从索引里移除「' + (e.name || '') + ' ' + (e.unit || '') + '」？只影响你导出的 index.html，不会动线上文件。')) return;
+        state.entries.splice(i, 1); renderList();
+      });
+      box.appendChild(row);
+    });
+  }
+
+  $('exportIndex').addEventListener('click', function () {
+    if (!state.indexText) { $('listMsg').textContent = '还没有读到 index.html。'; return; }
+    var out = buildIndex(state.indexText, state.entries);
+    var blob = new Blob([out], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'index.html';
+    a.click();
+    $('listMsg').textContent = '已导出 index.html（' + state.entries.length + ' 个项目），替换站点的同名文件即可。';
+  });
+
+  renderRooms();
+  loadBase();
+}
+
+if (typeof document !== 'undefined' && document.getElementById('adminRoot')) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAdmin);
+  else initAdmin();
+}

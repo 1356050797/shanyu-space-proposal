@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山屿空间｜方案汇报 · 管理后台</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23F7F4EF'/><text x='32' y='46' font-size='38' font-family='serif' fill='%23232220' text-anchor='middle'>山</text></svg>">
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@200;300;400;500&family=Noto+Sans+SC:wght@200;300;400&family=Jost:wght@200;300;400;500&display=swap">
+<style>
+:root{
+  --paper:#F7F4EF; --fold:#EDE7DC; --ink:#232220; --ink-soft:#4A4641;
+  --muted:#8D8175; --line:rgba(35,34,32,.13); --accent:#9A7554;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --sans:"Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  --latin:"Jost","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-weight:300;line-height:1.7;-webkit-font-smoothing:antialiased;padding:0 clamp(16px,4vw,56px) 80px}
+a{color:inherit}
+h1,h2,h3{font-family:var(--serif);font-weight:300;letter-spacing:.04em}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand b{font-family:var(--serif);font-size:19px;letter-spacing:.2em;font-weight:400}
+.brand span{font-family:var(--latin);font-size:9px;letter-spacing:.3em;color:var(--muted)}
+header .meta{font-family:var(--latin);font-size:9.5px;letter-spacing:.24em;color:var(--muted)}
+main{max-width:1080px;margin:0 auto}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+section h2{font-size:22px;display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+section h2 em{font-style:normal;font-family:var(--latin);font-size:10px;letter-spacing:.3em;color:var(--accent)}
+section .sub{color:var(--muted);font-size:12.5px;margin-bottom:18px;letter-spacing:.03em}
+label.f{display:block;font-family:var(--latin);font-size:9px;letter-spacing:.22em;color:var(--muted);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 20px}
+.field{display:flex;flex-direction:column}
+input[type=text],input[type=password],input.in{
+  font:inherit;font-size:13.5px;color:var(--ink);background:transparent;border:0;
+  border-bottom:1px solid var(--line);padding:7px 2px;outline:none;transition:border-color .3s;width:100%
+}
+input:focus{border-bottom-color:var(--ink)}
+.btn{
+  font:inherit;font-size:12.5px;letter-spacing:.1em;padding:11px 22px;cursor:pointer;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);transition:opacity .3s
+}
+.btn:hover{opacity:.82}
+.btn.ghost{background:transparent;color:var(--ink)}
+.mini{font:inherit;font-size:10.5px;letter-spacing:.08em;padding:4px 9px;cursor:pointer;background:transparent;border:1px solid var(--line);color:var(--ink-soft)}
+.mini:hover{border-color:var(--ink)}
+.upload{font-size:11.5px;letter-spacing:.08em;border:1px dashed var(--line);padding:7px 14px;cursor:pointer;color:var(--ink-soft);display:inline-block}
+.upload:hover{border-color:var(--ink)}
+.room{border:1px solid var(--line);padding:12px 14px;margin-bottom:12px;background:rgba(237,231,220,.35)}
+.room-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.room-no{font-family:var(--latin);font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.room .name{flex:1 1 120px;max-width:180px}
+.room .en{flex:1 1 140px;max-width:200px}
+.room .key{flex:0 1 110px;max-width:120px;font-family:var(--latin);font-size:12px}
+.room-files{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.room-files .cnt{font-family:var(--latin);font-size:10px;letter-spacing:.15em;color:var(--muted)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs img{width:52px;height:52px;object-fit:cover;opacity:.9}
+#list .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
+#list .idx{font-family:var(--latin);font-size:10px;letter-spacing:.2em;color:var(--muted);width:22px}
+#list .nm{flex:1 1 150px;max-width:210px}
+#list .un,#list .cl{flex:1 1 100px;max-width:150px}
+#list .dt{flex:0 1 90px;max-width:100px}
+#list .sp,#list .sh{flex:0 1 54px;max-width:60px;text-align:center;font-family:var(--latin);font-size:12px}
+.msg{font-size:12px;color:var(--accent);margin-top:12px;letter-spacing:.03em;min-height:18px}
+.hint{color:var(--muted);font-size:12px}
+.gate{max-width:420px;margin:12vh auto;text-align:center}
+.gate h1{font-size:28px;margin-bottom:8px}
+.gate p{color:var(--muted);font-size:12px;margin-bottom:22px}
+.gate input{text-align:center;font-size:15px}
+.gate .err{color:#A4442E;font-size:12px;margin-top:10px;min-height:16px}
+.doc{font-size:13px;line-height:2.05;color:var(--ink-soft)}
+.doc code{font-family:var(--latin);background:var(--fold);padding:1px 6px;font-size:12px}
+.doc ol{padding-left:20px}
+.doc li{margin:4px 0}
+.tip{border-left:2px solid var(--accent);padding:8px 0 8px 14px;color:var(--muted);font-size:12.5px;margin:14px 0}
+.row2{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.name-tag{font-family:var(--latin);font-size:11px;letter-spacing:.1em;color:var(--muted)}
+</style>
+</head>
+<body id="adminRoot">
+
+<header>
+  <div class="brand"><b>山屿</b><span>SHANYU · ADMIN</span></div>
+  <div class="meta">方案汇报站 ／ 后台</div>
+</header>
+
+<!-- 口令 -->
+<div class="gate" id="gate">
+  <h1>管理入口</h1>
+  <p>输入管理口令后进入</p>
+  <form id="gateForm">
+    <input type="password" id="gatePass" placeholder="口令" autocomplete="current-password">
+    <div class="err" id="gateErr"></div>
+    <div class="row2" style="justify-content:center">
+      <button class="btn" type="submit">进入</button>
+    </div>
+  </form>
+</div>
+
+<div id="app" hidden>
+<main>
+
+  <section>
+    <h2>素材状态 <em>STATUS</em></h2>
+    <p class="sub" id="loadState">正在读取模板与索引…</p>
+    <div id="manualLoad" hidden>
+      <div class="row2">
+        <label class="upload">选择 _template.html<input type="file" id="pickTpl" accept=".html" hidden></label>
+        <label class="upload">选择 index.html<input type="file" id="pickIndex" accept=".html" hidden></label>
+      </div>
+      <div class="tip">用浏览器直接打开本地文件时读不到同目录文件，选一次即可；部署到线上（https）后会自动读取。</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>01 项目信息 <em>PROJECT</em></h2>
+    <p class="sub">这些字会填到新页面的封面、页眉与结语里。</p>
+    <div class="grid">
+      <div class="field"><label class="f">项目名</label><input type="text" id="fName" placeholder="金科 · 博翠天下"></div>
+      <div class="field"><label class="f">房号</label><input type="text" id="fUnit" placeholder="B 区 20-2003"></div>
+      <div class="field"><label class="f">客户</label><input type="text" id="fClient" placeholder="顾先生 · 谭小姐"></div>
+      <div class="field"><label class="f">日期</label><input type="text" id="fDate" placeholder="2026 . 12"></div>
+      <div class="field"><label class="f">页面文件名（不含 .html）</label><input type="text" id="fPage" placeholder="jinke-20-2003"></div>
+      <div class="field"><label class="f">图片目录名（英文）</label><input type="text" id="fSlug" placeholder="jinke2003"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>02 平面方案 <em>PLANS</em></h2>
+    <p class="sub">原始结构图 1 张，方案图可多张，顺序即方案一、方案二、方案三。</p>
+    <div class="row2">
+      <label class="upload">选择原始结构图<input type="file" id="pickOriginal" accept="image/*" hidden></label>
+      <span class="name-tag" id="originalName">未选择</span>
+    </div>
+    <div class="row2">
+      <label class="upload">选择方案图（可多选）<input type="file" id="pickPlans" accept="image/*" multiple hidden></label>
+      <span class="name-tag" id="plansName">未选择</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>03 空间与参考图 <em>SPACES</em></h2>
+    <p class="sub">每个空间一组图，生成图册里的一个文件夹。英文键用于图片文件名，只能用字母数字。</p>
+    <div id="rooms"></div>
+    <div class="row2">
+      <button class="btn ghost" type="button" id="addRoom">＋ 增加一个空间</button>
+      <button class="mini" type="button" id="resetRooms">恢复默认七个空间</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>04 生成项目包 <em>BUILD</em></h2>
+    <p class="sub">打包内容：新页面 html、更新后的 index.html、图纸与参考图、一份上传说明。</p>
+    <div class="row2">
+      <button class="btn" type="button" id="buildBtn">生成并下载 zip</button>
+    </div>
+    <div class="msg" id="buildMsg"></div>
+    <div class="tip">不会自动改动线上任何文件。解压后自己替换站点里的同名文件即可。</div>
+  </section>
+
+  <section>
+    <h2>05 项目清单 <em>INDEX</em></h2>
+    <p class="sub">直接读现有 index.html 的清单，可改名、调顺序、删除，再导出新的 index.html。</p>
+    <div id="list"></div>
+    <div class="row2">
+      <button class="btn ghost" type="button" id="exportIndex">导出 index.html</button>
+    </div>
+    <div class="msg" id="listMsg"></div>
+  </section>
+
+  <section>
+    <h2>06 上传与搬迁 <em>DEPLOY</em></h2>
+    <div class="doc">
+      <p><b>放到 GitHub（当前方式）</b></p>
+      <ol>
+        <li>解压 zip，得到 <code>新页面.html</code>、<code>index.html</code>、<code>图片目录/</code></li>
+        <li>在仓库根目录上传这些文件与文件夹（GitHub 网页可以直接拖进去）</li>
+        <li>等一分钟（Pages 构建），打开 <code>站点地址/新页面.html</code> 检查</li>
+      </ol>
+      <p style="margin-top:18px"><b>搬到自己的服务器</b></p>
+      <ol>
+        <li>把整个站点目录（所有 html、图片文件夹、<code>_template.html</code>、<code>admin.html</code>、<code>admin.js</code>）原样拷到服务器站点根目录</li>
+        <li>nginx 指向该目录即可，纯静态、不需要数据库和后台程序</li>
+        <li>想继续用加速链接就保持 <code>CDN</code> 常量不变；想直接读本机图片，就把各页面里的 <code>const CDN=...</code> 改成 <code>'/'</code></li>
+      </ol>
+      <div class="tip">后台没有数据库，所有数据都在这些文件里。换服务器＝拷目录，不用导出导入。</div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>
