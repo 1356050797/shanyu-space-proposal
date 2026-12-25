@@ -377,6 +377,182 @@ function buildOfflinePage(project, tpl, onStep) {
   return step();
 }
 
+/* ---------------- 5.6 读取已发布页面，回填表单 ---------------- */
+function sliceBalanced(text, pos) {
+  var open = text[pos];
+  if (open !== '{' && open !== '[') return null;
+  var depth = 0, inStr = null, escq = false, i, ch;
+  for (i = pos; i < text.length; i++) {
+    ch = text[i];
+    if (inStr) {
+      if (escq) { escq = false; continue; }
+      if (ch === '\\') { escq = true; continue; }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { inStr = ch; continue; }
+    if (ch === '{' || ch === '[') depth++;
+    else if (ch === '}' || ch === ']') { depth--; if (depth === 0) return text.slice(pos, i + 1); }
+  }
+  return null;
+}
+
+function readConst(text, name) {
+  var key = 'const ' + name;
+  var i = text.indexOf(key);
+  if (i < 0) return null;
+  var p = i + key.length;
+  while (p < text.length && text[p] !== '{' && text[p] !== '[') p++;
+  return sliceBalanced(text, p);
+}
+
+function evalLiteral(src) {
+  if (!src) return null;
+  return Function('"use strict";return (' + src + ');')();
+}
+
+function readPageTexts(html) {
+  var doc = new DOMParser().parseFromString(html, 'text/html');
+  var q = function (sel) {
+    var el = doc.querySelector(sel);
+    return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  };
+  var clientEl = doc.querySelector('[data-edit="client"]');
+  var suffix = '';
+  if (clientEl && clientEl.parentNode) {
+    suffix = clientEl.parentNode.textContent.replace(clientEl.textContent, '').replace(/\s+/g, ' ').trim();
+  }
+  return {
+    subtitle: q('#cover .top span'),
+    tagline: q('.tagline'),
+    suffix: suffix,
+    nav1: q('#dots a:nth-of-type(2) em'),
+    nav2: q('#dots a:nth-of-type(3) em'),
+    nav3: q('#dots a:nth-of-type(4) em'),
+    thanks: q('.thx'),
+    works: q('#end .en') || q('.loader .en'),
+    project: q('[data-edit="project"]'),
+    unit: q('[data-edit="unit"]'),
+    client: q('[data-edit="client"]'),
+    date: q('[data-edit="date"]'),
+    origLabel: (function () {
+      var m = /original\s*:\s*\{[^}]*label\s*:\s*'([^']*)'/.exec(html);
+      return m ? m[1] : '';
+    })()
+  };
+}
+
+/* 同一个文件在 jsDelivr / raw / GitHub Pages 上的等价地址，逐个试，谁通用谁 */
+function srcAlternates(src) {
+  var out = [src], m;
+  m = /^https?:\/\/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)@([^\/]+)\/(.+)$/.exec(src);
+  if (m) {
+    out.push('https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3] + '/' + m[4]);
+    out.push('https://' + m[1] + '.github.io/' + m[2] + '/' + m[4]);
+  }
+  m = /^https?:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/.exec(src);
+  if (m) {
+    out.push('https://cdn.jsdelivr.net/gh/' + m[1] + '/' + m[2] + '@' + m[3] + '/' + m[4]);
+    out.push('https://' + m[1] + '.github.io/' + m[2] + '/' + m[4]);
+  }
+  m = /^https?:\/\/([a-z0-9\-]+)\.github\.io\/([^\/]+)\/(.+)$/.exec(src);
+  if (m) {
+    out.push('https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/main/' + m[3]);
+    out.push('https://cdn.jsdelivr.net/gh/' + m[1] + '/' + m[2] + '@main/' + m[3]);
+  }
+  if (/^https?:\/\//.test(src) === false) {
+    out.push(location.origin + '/' + src.replace(/^\.?\//, ''));
+  }
+  return out.filter(function (u, i) { return out.indexOf(u) === i; });
+}
+
+function fetchAsFile(src, asName) {
+  var baseName = asName || decodeURIComponent(String(src).split('?')[0].split('#')[0].split('/').pop() || 'img.jpg');
+  if (/^data:/.test(src)) {
+    return fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
+      return new File([b], baseName, { type: b.type || 'image/jpeg' });
+    });
+  }
+  var urls = srcAlternates(src), i = 0, errs = [];
+  function next() {
+    if (i >= urls.length) throw new Error('取图失败：' + (errs.join(' / ') || src));
+    var u = urls[i++];
+    return fetch(u, { mode: 'cors', cache: 'force-cache' }).then(function (r) {
+      if (!r.ok) { errs.push(r.status + ' ' + u.replace(/^https?:\/\//, '').split('/')[0]); return next(); }
+      return r.blob().then(function (b) {
+        return new File([b], baseName, { type: b.type || 'image/jpeg' });
+      });
+    }).catch(function () { errs.push('网络 ' + u.replace(/^https?:\/\//, '').split('/')[0]); return next(); });
+  }
+  return Promise.resolve().then(next);
+}
+
+/* 读取一个已发布页面，返回结构化数据（图片已下载成 File） */
+function readPublishedPage(href, onStep) {
+  var htmlText = '';
+  return fetch(href, { cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('页面打不开（' + r.status + '）：' + href);
+      return r.text();
+    })
+    .then(function (t) {
+      htmlText = t;
+      onStep('已读取 ' + href + '，开始解析…');
+      var cdnM = /const CDN\s*=\s*'([^']*)'/.exec(t);
+      var origin = cdnM ? cdnM[1] : '';
+      var imgSrc = readConst(t, 'IMG');
+      if (!imgSrc) throw new Error('这个页面没有 IMG 数据，可能是更早的版本');
+      var useCdn = /CDN\s*\+/.test(imgSrc);
+      var IMG = evalLiteral(imgSrc.replace(/CDN\s*\+/g, ''));
+      var ROOMS = evalLiteral(readConst(t, 'ROOMS')) || [];
+      var PLAN = evalLiteral(readConst(t, 'PLAN_DATA')) || { schemes: [] };
+      var T = readPageTexts(t);
+      var abs = function (u) {
+        if (!u) return u;
+        return /^(https?:|data:)/.test(u) ? u : (origin + u);
+      };
+      var slugMatch = /([^\/'"\s]+)\/ref\//.exec(imgSrc);
+      var slug = slugMatch ? slugMatch[1] : '';
+
+      var jobs = [];
+      jobs.push({ kind: 'plan', src: abs(PLAN.original && PLAN.original.src) });
+      (PLAN.schemes || []).forEach(function (s) { jobs.push({ kind: 'plan', src: abs(s.src) }); });
+      ROOMS.forEach(function (r) {
+        (IMG[r.key] || []).forEach(function (u) { jobs.push({ kind: 'ref', key: r.key, src: abs(u) }); });
+      });
+
+      var out = {
+        html: t, slug: slug, prefix: useCdn ? 'cdn' : 'rel', texts: T,
+        rooms: ROOMS.map(function (r) { return { key: r.key, name: r.name, en: r.en, files: [] }; }),
+        planFiles: [], planOriginal: null,
+        planLabels: (PLAN.schemes || []).map(function (s) { return s.label; }),
+        origLabel: (PLAN.original && PLAN.original.label) || T.origLabel,
+        refUrls: {}
+      };
+
+      var idx = 0;
+      out.failed = [];
+      function step() {
+        if (idx >= jobs.length) return Promise.resolve(out);
+        var j = jobs[idx++];
+        onStep('下载图片 ' + idx + '/' + jobs.length + '…');
+        return fetchAsFile(j.src).then(function (f) {
+          if (j.kind === 'plan') {
+            if (!out.planOriginal) out.planOriginal = f;
+            else out.planFiles.push(f);
+          } else {
+            var room = out.rooms.filter(function (r) { return r.key === j.key; })[0];
+            if (room) room.files.push(f);
+            out.refUrls[f.name] = j.src;
+          }
+        }).catch(function (e) {
+          out.failed.push((j.src || '') + '（' + (e && e.message ? e.message : '未知') + '）');
+        }).then(step);
+      }
+      return step();
+    });
+}
+
 /* ---------------- 5.5 发布通道 ---------------- */
 function bytesToBase64(u8) {
   var s = '', CH = 0x8000;
@@ -934,9 +1110,75 @@ function initAdmin() {
   });
   renderChannel();
 
+  /* --- 把已发布页面读回表单，便于修改后覆盖发布 --- */
+  function loadToForm(entry) {
+    if (!entry || !entry.href) return;
+    var msg = $('listMsg');
+    msg.textContent = '正在读取 ' + entry.href + ' …';
+    readPublishedPage(entry.href, function (m) { msg.textContent = m; })
+      .then(function (d) {
+        var T = d.texts || {};
+        $('fName').value = T.project || entry.name || '';
+        $('fUnit').value = T.unit || entry.unit || '';
+        $('fClient').value = T.client || entry.client || '';
+        $('fDate').value = T.date || entry.date || '';
+        $('fPage').value = entry.href.replace(/\.html$/i, '').replace(/^\.\//, '');
+        $('fSlug').value = d.slug || '';
+        $('imgMode').value = d.prefix;
+
+        if ($('txtSubtitle')) $('txtSubtitle').value = T.subtitle || '';
+        if ($('txtTagline')) $('txtTagline').value = T.tagline || '';
+        if ($('txtSuffix')) $('txtSuffix').value = T.suffix || '';
+        if ($('txtNav1')) $('txtNav1').value = T.nav1 || '';
+        if ($('txtNav2')) $('txtNav2').value = T.nav2 || '';
+        if ($('txtNav3')) $('txtNav3').value = T.nav3 || '';
+        if ($('txtThanks')) $('txtThanks').value = T.thanks || '';
+        if ($('txtWorks')) $('txtWorks').value = T.works || '';
+        if ($('origLabel')) $('origLabel').value = d.origLabel || '原始结构';
+
+        state.planOriginal = d.planOriginal;
+        state.plans = d.planFiles;
+        state.planLabels = (d.planLabels || []).slice();
+        state.origLabel = d.origLabel || '原始结构';
+        state.rooms = d.rooms.map(function (r) {
+          return { key: r.key, name: r.name, en: r.en, files: r.files };
+        });
+
+        $('originalName').textContent = d.planOriginal ? d.planOriginal.name : '未选择';
+        $('plansName').textContent = state.plans.length
+          ? state.planLabels.map(function (s, i) { return s || ('方案' + '一二三四五六七八九十'[i]); }).join(' / ') + '（共 ' + state.plans.length + ' 张）'
+          : '未选择';
+        renderPlanLabels();
+        renderRooms();
+
+        if (entry.cover) {
+          var m = /\/([^\/]+)-(\d+)\.[A-Za-z]+$/.exec(entry.cover);
+          if (m) {
+            var ri = -1;
+            state.rooms.forEach(function (r, k) { if (r.key === m[1]) ri = k; });
+            if (ri >= 0) {
+              var fi = Number(m[2]) || 0;
+              var sel = $('coverPick');
+              if (sel) { sel.value = ri + ':' + fi; state.cover = { r: ri, f: fi }; }
+            }
+          }
+        }
+
+        var shots = state.rooms.reduce(function (n, r) { return n + r.files.length; }, 0);
+        var bad = (d.failed || []).length;
+        msg.textContent = '已载入「' + $('fName').value + '」：' + state.plans.length +
+          ' 张方案图 / ' + shots + ' 张参考图' +
+          (bad ? '（' + bad + ' 张图没取到，可稍后重试）' : '') +
+          '。改完点「一键发布」就覆盖原页面。';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .catch(function (err) {
+        msg.textContent = '载入失败：' + err.message;
+      });
+  }
+
   /* --- 清单 --- */
-  function renderList() {
-    var box = $('list');
+  function renderList() {    var box = $('list');
     if (!state.entries.length) { box.innerHTML = '<p class="hint">还没有读到项目清单。</p>'; return; }
     box.innerHTML = '';
     state.entries.forEach(function (e, i) {
@@ -952,6 +1194,7 @@ function initAdmin() {
         '<input class="in sh" value="' + (e.shots || 0) + '">' +
         '<button type="button" class="mini up">↑</button>' +
         '<button type="button" class="mini down">↓</button>' +
+        '<button type="button" class="mini load">载入</button>' +
         '<button type="button" class="mini del">删除</button>';
       row.querySelector('.nm').addEventListener('input', function (ev) { e.name = ev.target.value; });
       row.querySelector('.un').addEventListener('input', function (ev) { e.unit = ev.target.value; });
@@ -966,6 +1209,9 @@ function initAdmin() {
       row.querySelector('.down').addEventListener('click', function () {
         if (i === state.entries.length - 1) return;
         var t = state.entries[i + 1]; state.entries[i + 1] = e; state.entries[i] = t; renderList();
+      });
+      row.querySelector('.load').addEventListener('click', function () {
+        loadToForm(e);
       });
       row.querySelector('.del').addEventListener('click', function () {
         if (!confirm('从索引里移除「' + (e.name || '') + ' ' + (e.unit || '') + '」？只影响你导出的 index.html，不会动线上文件。')) return;
