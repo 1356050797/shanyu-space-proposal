@@ -768,15 +768,33 @@ function initAdmin() {
     $('originalName').textContent = state.planOriginal ? state.planOriginal.name : '未选择';
   });
   $('pickPlans').addEventListener('change', function (e) {
-    state.plans = [].slice.call(e.target.files);
-    state.planLabels = state.plans.map(function (f, i) {
-      return state.planLabels[i] || ('方案' + '一二三四五六七八九十'[i]);
+    var old = state.plans || [], oldLabels = state.planLabels || [];
+    var picked = [].slice.call(e.target.files);
+    state.plans = picked;
+    state.planLabels = picked.map(function (f, i) {
+      var hit = -1;
+      old.forEach(function (o, k) { if (o.name === f.name && o.size === f.size) hit = k; });
+      if (hit >= 0 && oldLabels[hit]) return oldLabels[hit];
+      return '方案' + '一二三四五六七八九十'[i];
     });
+    updatePlansName();
+    renderPlanLabels();
+  });
+
+  function updatePlansName() {
     $('plansName').textContent = state.plans.length
       ? state.plans.map(function (f, i) { return state.planLabels[i] || ('方案' + '一二三四五六七八九十'[i]); }).join(' / ') + '（共 ' + state.plans.length + ' 张）'
       : '未选择';
-    renderPlanLabels();
-  });
+  }
+
+  /* 删除已选的原始结构图 */
+  if ($('clearOriginal')) {
+    $('clearOriginal').addEventListener('click', function () {
+      state.planOriginal = null;
+      if ($('pickOriginal')) $('pickOriginal').value = '';
+      $('originalName').textContent = '未选择';
+    });
+  }
 
   /* 方案名称（可自定义，比如「方案一 · 打通阳台」） */
   function renderPlanLabels() {
@@ -787,14 +805,28 @@ function initAdmin() {
       var d = document.createElement('div');
       d.className = 'field';
       d.innerHTML = '<label class="f">第 ' + (i + 1) + ' 张的名称</label>' +
-        '<input type="text" class="planlabel" placeholder="方案' + '一二三四五六七八九十'[i] + '">';
+        '<div class="pline">' +
+          '<span class="pthumb"></span>' +
+          '<div class="pgrow">' +
+            '<span class="pfile">' + (f.name || '图片') + '</span>' +
+            '<input type="text" class="planlabel" placeholder="方案' + '一二三四五六七八九十'[i] + '">' +
+          '</div>' +
+          '<button type="button" class="mini pdel">删除</button>' +
+        '</div>';
+      var th = d.querySelector('.pthumb');
+      try { th.style.backgroundImage = 'url(' + URL.createObjectURL(f) + ')'; } catch (e) { }
       var inp = d.querySelector('input');
       inp.value = state.planLabels[i] || '';
       inp.addEventListener('input', function () {
         state.planLabels[i] = inp.value;
-        $('plansName').textContent = state.plans.map(function (f2, j) {
-          return state.planLabels[j] || ('方案' + '一二三四五六七八九十'[j]);
-        }).join(' / ') + '（共 ' + state.plans.length + ' 张）';
+        updatePlansName();
+      });
+      d.querySelector('.pdel').addEventListener('click', function () {
+        state.plans.splice(i, 1);
+        state.planLabels.splice(i, 1);
+        if ($('pickPlans')) $('pickPlans').value = '';
+        updatePlansName();
+        renderPlanLabels();
       });
       box.appendChild(d);
     });
