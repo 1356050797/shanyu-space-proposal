@@ -137,15 +137,19 @@ input:focus{border-bottom-color:var(--ink)}
 
   <section>
     <h2>02 平面方案 <em>PLANS</em></h2>
-    <p class="sub">原始结构图 1 张，方案图可多张，顺序即方案一、方案二、方案三。</p>
+    <p class="sub">原始结构图 1 张，方案图可多张；上传后可自定义每张的名字，顺序即页面上的展示顺序。</p>
     <div class="row2">
       <label class="upload">选择原始结构图<input type="file" id="pickOriginal" accept="image/*" hidden></label>
       <span class="name-tag" id="originalName">未选择</span>
+    </div>
+    <div class="grid" style="margin-bottom:10px">
+      <div class="field"><label class="f">原始结构图的名称</label><input type="text" id="origLabel" placeholder="原始结构"></div>
     </div>
     <div class="row2">
       <label class="upload">选择方案图（可多选）<input type="file" id="pickPlans" accept="image/*" multiple hidden></label>
       <span class="name-tag" id="plansName">未选择</span>
     </div>
+    <div class="grid" id="planLabels"></div>
   </section>
 
   <section>
@@ -176,8 +180,12 @@ input:focus{border-bottom-color:var(--ink)}
       <button class="btn" type="button" id="pubBtn">一键发布</button>
       <button class="btn ghost" type="button" id="buildBtn">只下载 zip</button>
     </div>
+    <div class="row2">
+      <button class="btn" type="button" id="offlineBtn">导出离线网页（图片内嵌）</button>
+    </div>
     <div class="msg" id="pubMsg"></div>
     <div class="tip">有 <code>api.php</code> 就写自己服务器（最快）；没有就提交到 GitHub（约 1 分钟后上线）；都没有就下载 zip 手动上传。</div>
+    <div class="tip">「导出离线网页」会生成一个图片全部内嵌的单独 html（通常 5–8MB），不依赖任何网络和图片文件夹，微信发文件、拷 U 盘、给客户断网演示都能直接打开。机型较老的话压缩会慢几十秒。</div>
   </section>
 
   <section>
@@ -217,10 +225,14 @@ input:focus{border-bottom-color:var(--ink)}
         <li>换服务器＝把这堆文件原样拷过去（整目录打包上传解压最省事），后台照样能用，不用导出导入</li>
         <li>不想再依赖 jsDelivr：新建页面时「图片地址」选「本站相对路径」，图片就跟页面一起走；老页面把里面的 <code>const CDN='…'</code> 改成 <code>'/'</code> 即可</li>
       </ol>
+      <p style="margin-top:18px"><b>D · 离线单文件（图片内嵌）</b></p>
+      <ol>
+        <li>04 里点「导出离线网页」，程序会把所有平面图和参考图压成 WebP 直接写进 html</li>
+        <li>产物是一个独立 .html，约 5–8MB：没有图片文件夹、不请求任何网络，断网、拷 U 盘、微信发文件都能打开</li>
+        <li>平面图按原始分辨率内嵌（客户要放大看尺寸），参考图长边压到 1400 像素，手机上看不出差别</li>
+        <li>手机上从微信收到 .html 要先选「用浏览器打开」，微信内置预览不渲染网页文件</li>
+      </ol>
     </div>
-  </section>
-
-</main>
 </div>
 
 <script src="admin.js"></script>

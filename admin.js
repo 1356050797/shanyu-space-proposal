@@ -51,14 +51,16 @@ function buildDataBlock(project) {
 
 function buildPlansBlock(project) {
   var slug = project.slug;
+  var origLabel = (project.origLabel || '原始结构').trim() || '原始结构';
   var orig = 'src:' + srcExpr(project, slug + '/plan-original.' + extOf(project.planOriginal));
   var schemes = project.plans.map(function (f, i) {
-    return "    {label:'方案" + '一二三四五六七八九十'[i] + "',en:'SCHEME " + schemeEn(i) +
+    var lb = ((project.planLabels || [])[i] || '').trim() || ('方案' + '一二三四五六七八九十'[i]);
+    return "    {label:'" + esc(lb) + "',en:'SCHEME " + schemeEn(i) +
       "',src:" + srcExpr(project, slug + '/plan-' + (i + 1) + '.' + extOf(f)) + '}';
   });
   return [
     'const PLAN_DATA={',
-    "  original:{label:'原始结构',en:'ORIGINAL'," + orig + '},',
+    "  original:{label:'" + esc(origLabel) + "',en:'ORIGINAL'," + orig + '},',
     '  schemes:[',
     schemes.join(',\n'),
     '  ]',
@@ -278,6 +280,87 @@ function readme(p) {
   ].join('\n');
 }
 
+/* ---------------- 5.4 离线单页：图片直接内嵌进 html ---------------- */
+function loadBitmap(u8, type) {
+  var blob = new Blob([u8], { type: type || 'image/jpeg' });
+  if (window.createImageBitmap) return createImageBitmap(blob);
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(blob), im = new Image();
+    im.onload = function () { URL.revokeObjectURL(url); res(im); };
+    im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('图片无法解码')); };
+    im.src = url;
+  });
+}
+
+function blobToB64(blob) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var s = String(fr.result), c = s.indexOf(','), semi = s.indexOf(';');
+      res({ mime: s.slice(5, semi), data: s.slice(c + 1) });
+    };
+    fr.onerror = function () { rej(new Error('读取图片失败')); };
+    fr.readAsDataURL(blob);
+  });
+}
+
+/* 压成 WebP（浏览器不支持时退回 JPEG），返回 {mime, data(base64)} */
+function encodeImage(src, maxEdge, quality) {
+  return new Promise(function (res, rej) {
+    try {
+      var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+      if (!w || !h) throw new Error('图片尺寸读取失败');
+      var sc = Math.min(1, maxEdge / Math.max(w, h));
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * sc));
+      cv.height = Math.max(1, Math.round(h * sc));
+      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+      if (!cv.toBlob) {
+        var s = cv.toDataURL('image/jpeg', quality), c = s.indexOf(',');
+        res({ mime: 'image/jpeg', data: s.slice(c + 1) });
+        return;
+      }
+      cv.toBlob(function (b) {
+        if (!b) {
+          var s2 = cv.toDataURL('image/jpeg', quality), c2 = s2.indexOf(',');
+          res({ mime: 'image/jpeg', data: s2.slice(c2 + 1) });
+          return;
+        }
+        blobToB64(b).then(res, rej);
+      }, 'image/webp', quality);
+    } catch (e) { rej(e); }
+  });
+}
+
+/* 生成自包含 html：所有图片变成 data: 内联，单文件可离线打开 */
+function buildOfflinePage(project, tpl, onStep) {
+  var rel = Object.assign({}, project, { prefix: 'rel' });
+  var html = buildPage(tpl, rel);
+  var list = [];
+  list.push({ path: project.slug + '/plan-original.' + extOf(project.planOriginal), file: project.planOriginal, edge: 5000, q: 0.9 });
+  project.plans.forEach(function (f, i) {
+    list.push({ path: project.slug + '/plan-' + (i + 1) + '.' + extOf(f), file: f, edge: 5000, q: 0.9 });
+  });
+  project.rooms.forEach(function (r) {
+    r.files.forEach(function (f, i) {
+      list.push({ path: project.slug + '/ref/' + r.key + '-' + i + '.' + extOf(f), file: f, edge: 1400, q: 0.8 });
+    });
+  });
+  var idx = 0;
+  function step() {
+    if (idx >= list.length) return Promise.resolve(html);
+    var it = list[idx++];
+    onStep('正在把图片压进网页 ' + idx + '/' + list.length + '…');
+    return loadBitmap(it.file.data, it.file.type)
+      .then(function (bmp) { return encodeImage(bmp, it.edge, it.q); })
+      .then(function (o) {
+        html = html.split(it.path).join('data:' + o.mime + ';base64,' + o.data);
+      })
+      .then(step);
+  }
+  return step();
+}
+
 /* ---------------- 5.5 发布通道 ---------------- */
 function bytesToBase64(u8) {
   var s = '', CH = 0x8000;
@@ -381,7 +464,9 @@ function initAdmin() {
     entries: [],
     rooms: [],
     planOriginal: null,
-    plans: []
+    plans: [],
+    planLabels: [],
+    origLabel: '原始结构'
   };
 
   /* --- 口令 --- */
@@ -444,10 +529,42 @@ function initAdmin() {
   });
   $('pickPlans').addEventListener('change', function (e) {
     state.plans = [].slice.call(e.target.files);
+    state.planLabels = state.plans.map(function (f, i) {
+      return state.planLabels[i] || ('方案' + '一二三四五六七八九十'[i]);
+    });
     $('plansName').textContent = state.plans.length
-      ? state.plans.map(function (f, i) { return '方案' + '一二三四五六七八九十'[i]; }).join(' / ') + '（共 ' + state.plans.length + ' 张）'
+      ? state.plans.map(function (f, i) { return state.planLabels[i] || ('方案' + '一二三四五六七八九十'[i]); }).join(' / ') + '（共 ' + state.plans.length + ' 张）'
       : '未选择';
+    renderPlanLabels();
   });
+
+  /* 方案名称（可自定义，比如「方案一 · 打通阳台」） */
+  function renderPlanLabels() {
+    var box = $('planLabels');
+    if (!box) return;
+    box.innerHTML = '';
+    state.plans.forEach(function (f, i) {
+      var d = document.createElement('div');
+      d.className = 'field';
+      d.innerHTML = '<label class="f">第 ' + (i + 1) + ' 张的名称</label>' +
+        '<input type="text" class="planlabel" placeholder="方案' + '一二三四五六七八九十'[i] + '">';
+      var inp = d.querySelector('input');
+      inp.value = state.planLabels[i] || '';
+      inp.addEventListener('input', function () {
+        state.planLabels[i] = inp.value;
+        $('plansName').textContent = state.plans.map(function (f2, j) {
+          return state.planLabels[j] || ('方案' + '一二三四五六七八九十'[j]);
+        }).join(' / ') + '（共 ' + state.plans.length + ' 张）';
+      });
+      box.appendChild(d);
+    });
+  }
+
+  if ($('origLabel')) {
+    $('origLabel').addEventListener('input', function () {
+      state.origLabel = $('origLabel').value;
+    });
+  }
 
   /* --- 空间与参考图 --- */
   function defaultRooms() {
@@ -517,7 +634,11 @@ function initAdmin() {
     var page = $('fPage').value.trim().replace(/\.html$/i, '');
     var slug = $('fSlug').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
     var prefix = $('imgMode').value === 'rel' ? 'rel' : 'cdn';
-    return { name: name, unit: unit, client: client, date: date, page: page, slug: slug, prefix: prefix };
+    return {
+      name: name, unit: unit, client: client, date: date, page: page, slug: slug, prefix: prefix,
+      planLabels: state.planLabels.slice(),
+      origLabel: state.origLabel || '原始结构'
+    };
   }
 
   $('fPage').addEventListener('blur', function () {
@@ -635,7 +756,7 @@ function initAdmin() {
       };
       var entries = state.entries.concat([entry]);
       var pkg = makePackage(project, state.tpl, state.indexText, entries);
-      cb(pkg, entries, p);
+      cb(pkg, entries, p, project);
     });
   }
 
@@ -670,6 +791,28 @@ function initAdmin() {
           setMsg('发布失败：' + err.message);
         })
         .then(function () { $('pubBtn').disabled = false; });
+    });
+  });
+
+  /* --- 导出离线网页（图片全部内嵌，单文件可离线/direct 发送） --- */
+  $('offlineBtn').addEventListener('click', function () {
+    prepare(function (pkg, entries, p, project) {
+      $('offlineBtn').disabled = true;
+      setMsg('开始生成离线版，图片要逐张压进网页，稍等…');
+      buildOfflinePage(project, state.tpl, setMsg)
+        .then(function (html) {
+          var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = p.page + '-离线版.html';
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+          setMsg('离线版已生成：' + (blob.size / 1048576).toFixed(1) + ' MB，' +
+            '所有图片已内嵌，单文件可断网打开。');
+        })
+        .catch(function (e) { setMsg('生成离线版失败：' + e.message); })
+        .then(function () { $('offlineBtn').disabled = false; });
     });
   });
 
