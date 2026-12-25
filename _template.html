@@ -461,7 +461,7 @@ body{overscroll-behavior-y:contain}
 <div class="loader" id="loader">
   <div class="mark">山屿</div>
   <div class="rule"></div>
-  <div class="en">SHANYU SPACE DESIGN WORKS</div>
+  <div class="en">{{WORKS}}</div>
 </div>
 
 <div class="grain"></div>
@@ -484,33 +484,33 @@ body{overscroll-behavior-y:contain}
 
 <nav class="dots" id="dots">
   <a href="#cover" class="on"><em>封面</em><i></i></a>
-  <a href="#layout"><em>布局对照</em><i></i></a>
-  <a href="#spaces"><em>空间图册</em><i></i></a>
-  <a href="#end"><em>结语</em><i></i></a>
+  <a href="#layout"><em>{{NAV1}}</em><i></i></a>
+  <a href="#spaces"><em>{{NAV2}}</em><i></i></a>
+  <a href="#end"><em>{{NAV3}}</em><i></i></a>
 </nav>
 
 <main>
   <!-- ============ 封面 ============ -->
   <section id="cover">
     <div class="top">
-      <span>室内设计 · 全案提案</span>
+      <span>{{SUBTITLE}}</span>
       <span id="coverDate" data-edit="date">{{DATE}}</span>
     </div>
     <div class="mid">
-      <p class="tagline">DESIGN PROPOSAL ／ 方案简报</p>
+      <p class="tagline">{{TAGLINE}}</p>
       <h1 class="cover-title">
         <span class="row"><span data-edit="project">{{PROJECT}}</span></span>
         <span class="row"><span data-edit="unit">{{UNIT}}</span></span>
       </h1>
       <div class="cover-sub">
-        <span class="cover-client"><s></s><span data-edit="client">{{CLIENT}}</span> 空间提案</span>
+        <span class="cover-client"><s></s><span data-edit="client">{{CLIENT}}</span> {{SUFFIX}}</span>
         <span class="cover-unit">PROPOSAL ／ 01</span>
       </div>
     </div>
     <ol class="cover-index">
-      <li><a href="#layout" data-hover><em>01</em><span>布局对照</span></a></li>
-      <li><a href="#spaces" data-hover><em>02</em><span>空间图册</span></a></li>
-      <li><a href="#end" data-hover><em>03</em><span>结语</span></a></li>
+      <li><a href="#layout" data-hover><em>01</em><span>{{NAV1}}</span></a></li>
+      <li><a href="#spaces" data-hover><em>02</em><span>{{NAV2}}</span></a></li>
+      <li><a href="#end" data-hover><em>03</em><span>{{NAV3}}</span></a></li>
     </ol>
     <div class="bot">
       <span>SHANYU DESIGN ／ 2026</span>
@@ -585,8 +585,8 @@ body{overscroll-behavior-y:contain}
     <div class="wrap">
       <div class="end-inner">
         <p class="word reveal">山屿</p>
-        <p class="en reveal" style="--d:.06s">SHANYU SPACE DESIGN WORKS</p>
-        <p class="thx reveal" style="--d:.12s">感谢观看</p>
+        <p class="en reveal" style="--d:.06s">{{WORKS}}</p>
+        <p class="thx reveal" style="--d:.12s">{{THANKS}}</p>
         <div class="end-meta reveal" style="--d:.18s">
           <span data-edit="project">{{PROJECT}}</span><s></s>
           <span data-edit="unit">{{UNIT}}</span><s></s>
@@ -629,7 +629,7 @@ body{overscroll-behavior-y:contain}
 
 <div class="planview" id="planview" aria-hidden="true" role="dialog" aria-modal="true">
   <div class="pv-head">
-    <div class="pv-title">布局对照<span>LAYOUT PLAN</span></div>
+    <div class="pv-title">{{NAV1}}<span>LAYOUT PLAN</span></div>
     <div class="pv-switch" id="pvSwitch">
       <button data-p="0" class="on" data-hover>原始结构</button>
       <button data-p="1" data-hover>平面方案</button>

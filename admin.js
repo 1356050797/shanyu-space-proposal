@@ -11,6 +11,10 @@ var ADMIN_PASS = 'shanyu2026';
 function esc(s) {
   return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
+function htmlEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 function pad2(n) { return String(n).padStart(2, '0'); }
 function extOf(file) {
   var n = (file.name || '').toLowerCase();
@@ -85,6 +89,18 @@ function buildPage(tpl, project) {
   out = out.replace(/\{\{PLANS\}\}/g, buildPlansBlock(project));
   out = out.replace(/\{\{PLAN_ORIGINAL\}\}/g, planOrigUrl);
   out = out.replace(/\{\{PLAN_FIRST\}\}/g, planFirstUrl);
+
+  /* 可自定义文案（留空则用默认值） */
+  var T = project.texts || {};
+  var diff = function (v, d) { return htmlEsc((v && String(v).trim()) ? v : d); };
+  out = out.replace(/\{\{SUBTITLE\}\}/g, diff(T.subtitle, '室内设计 · 全案提案'));
+  out = out.replace(/\{\{TAGLINE\}\}/g, diff(T.tagline, 'DESIGN PROPOSAL ／ 方案简报'));
+  out = out.replace(/\{\{SUFFIX\}\}/g, diff(T.suffix, '空间提案'));
+  out = out.replace(/\{\{NAV1\}\}/g, diff(T.nav1, '布局对照'));
+  out = out.replace(/\{\{NAV2\}\}/g, diff(T.nav2, '空间图册'));
+  out = out.replace(/\{\{NAV3\}\}/g, diff(T.nav3, '结语'));
+  out = out.replace(/\{\{THANKS\}\}/g, diff(T.thanks, '感谢观看'));
+  out = out.replace(/\{\{WORKS\}\}/g, diff(T.works, 'SHANYU SPACE DESIGN WORKS'));
   return out;
 }
 
@@ -592,6 +608,8 @@ function initAdmin() {
         '<input class="in name" value="' + r.name + '" placeholder="空间名">' +
         '<input class="in en" value="' + r.en + '" placeholder="英文名">' +
         '<input class="in key" value="' + r.key + '" placeholder="英文键">' +
+        '<button type="button" class="mini r-up">↑</button>' +
+        '<button type="button" class="mini r-down">↓</button>' +
         '<button type="button" class="mini del">删除</button>' +
         '</div>' +
         '<div class="room-files"><label class="upload">选择图片<input type="file" accept="image/*" multiple hidden></label>' +
@@ -603,18 +621,83 @@ function initAdmin() {
       wrap.querySelector('.del').addEventListener('click', function () {
         state.rooms.splice(idx, 1); renderRooms();
       });
+      wrap.querySelector('.r-up').addEventListener('click', function () {
+        if (idx === 0) return;
+        var t = state.rooms[idx - 1]; state.rooms[idx - 1] = state.rooms[idx]; state.rooms[idx] = t;
+        renderRooms();
+      });
+      wrap.querySelector('.r-down').addEventListener('click', function () {
+        if (idx === state.rooms.length - 1) return;
+        var t = state.rooms[idx + 1]; state.rooms[idx + 1] = state.rooms[idx]; state.rooms[idx] = t;
+        renderRooms();
+      });
       var fileInput = wrap.querySelector('input[type=file]');
       fileInput.addEventListener('change', function (e) {
         r.files = [].slice.call(e.target.files);
         renderRooms();
       });
       var thumbs = wrap.querySelector('.thumbs');
-      r.files.slice(0, 12).forEach(function (f) {
+      r.files.forEach(function (f, fi) {
+        var cell = document.createElement('div');
+        cell.className = 'thumb';
         var im = document.createElement('img');
         im.src = URL.createObjectURL(f);
-        thumbs.appendChild(im);
+        cell.appendChild(im);
+        var ops = document.createElement('div');
+        ops.className = 'tops';
+        ops.innerHTML = '<button type="button" class="mini t-left">←</button>' +
+          '<button type="button" class="mini t-right">→</button>' +
+          '<button type="button" class="mini t-del">✕</button>';
+        ops.querySelector('.t-left').addEventListener('click', function () {
+          if (fi === 0) return;
+          var t = r.files[fi - 1]; r.files[fi - 1] = r.files[fi]; r.files[fi] = t; renderRooms();
+        });
+        ops.querySelector('.t-right').addEventListener('click', function () {
+          if (fi === r.files.length - 1) return;
+          var t = r.files[fi + 1]; r.files[fi + 1] = r.files[fi]; r.files[fi] = t; renderRooms();
+        });
+        ops.querySelector('.t-del').addEventListener('click', function () {
+          r.files.splice(fi, 1); renderRooms();
+        });
+        cell.appendChild(ops);
+        thumbs.appendChild(cell);
       });
       box.appendChild(wrap);
+    });
+    renderCoverPick();
+  }
+
+  /* 索引封面：从所有已上传的参考图里挑一张 */
+  function renderCoverPick() {
+    var sel = $('coverPick');
+    if (!sel) return;
+    var cur = sel.value || (state.cover ? state.cover.r + ':' + state.cover.f : '');
+    sel.innerHTML = '';
+    var any = false;
+    state.rooms.forEach(function (r, ri) {
+      r.files.forEach(function (f, fi) {
+        var o = document.createElement('option');
+        o.value = ri + ':' + fi;
+        o.textContent = (r.name || r.key) + ' · 第 ' + (fi + 1) + ' 张';
+        if (o.value === cur) o.selected = true;
+        sel.appendChild(o);
+        any = true;
+      });
+    });
+    if (!any) {
+      var o2 = document.createElement('option');
+      o2.value = '';
+      o2.textContent = '先上传参考图';
+      sel.appendChild(o2);
+    }
+    if (!sel.value && sel.options.length) sel.selectedIndex = 0;
+    var parts = (sel.value || '').split(':');
+    state.cover = { r: Number(parts[0]) || 0, f: Number(parts[1]) || 0 };
+  }
+  if ($('coverPick')) {
+    $('coverPick').addEventListener('change', function () {
+      var parts = $('coverPick').value.split(':');
+      state.cover = { r: Number(parts[0]) || 0, f: Number(parts[1]) || 0 };
     });
   }
   $('addRoom').addEventListener('click', function () {
@@ -634,10 +717,16 @@ function initAdmin() {
     var page = $('fPage').value.trim().replace(/\.html$/i, '');
     var slug = $('fSlug').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
     var prefix = $('imgMode').value === 'rel' ? 'rel' : 'cdn';
+    var val = function (id) { var el = $(id); return el ? el.value.trim() : ''; };
     return {
       name: name, unit: unit, client: client, date: date, page: page, slug: slug, prefix: prefix,
       planLabels: state.planLabels.slice(),
-      origLabel: state.origLabel || '原始结构'
+      origLabel: (val('origLabel') || state.origLabel || '原始结构'),
+      texts: {
+        subtitle: val('txtSubtitle'), tagline: val('txtTagline'), suffix: val('txtSuffix'),
+        nav1: val('txtNav1'), nav2: val('txtNav2'), nav3: val('txtNav3'),
+        thanks: val('txtThanks'), works: val('txtWorks')
+      }
     };
   }
 
@@ -743,7 +832,14 @@ function initAdmin() {
         });
       });
 
-      var cover = (project.prefix === 'rel' ? '' : CDN) + project.slug + '/ref/' + project.rooms[0].key + '-0.' + extOf(project.rooms[0].files[0]);
+      var firstRoom = project.rooms[0], firstFile = firstRoom.files[0];
+      var cRoom = state.rooms[(state.cover && state.cover.r) || 0];
+      var cFi = (state.cover && state.cover.f) || 0;
+      if (cRoom && cRoom.files.length && cRoom.files[cFi]) {
+        firstRoom = cRoom; firstFile = cRoom.files[cFi];
+      }
+      var cover = (project.prefix === 'rel' ? '' : CDN) + project.slug + '/ref/' +
+        firstRoom.key + '-' + firstRoom.files.indexOf(firstFile) + '.' + extOf(firstFile);
       var entry = {
         name: p.name,
         unit: p.unit,
