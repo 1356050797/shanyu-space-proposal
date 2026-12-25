@@ -167,6 +167,16 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
 .row:hover .go{color:var(--ink)}
 .row:hover .go s{width:40px}
 
+/* 同一客户多版提案：一排细按钮，最多 6 个 */
+.row .go-set{position:relative;display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;max-width:242px;flex:0 0 auto}
+.row .go-set .pbtn{
+  display:inline-block;font-family:var(--latin);font-size:8.5px;letter-spacing:.2em;line-height:1;
+  color:var(--muted);border:1px solid var(--line);padding:8px 12px;text-decoration:none;white-space:nowrap;
+  background:rgba(255,255,255,0);transition:color .4s var(--ease),border-color .4s var(--ease),background .4s var(--ease),transform .4s var(--ease);
+}
+.row .go-set .pbtn:hover{color:var(--ink);border-color:var(--ink);background:rgba(237,231,220,.75);transform:translateY(-1px)}
+.row .go-set .pbtn:active{transform:translateY(0)}
+
 .list .empty{
   padding:60px 0;color:var(--muted);font-size:12px;letter-spacing:.14em;
 }
@@ -199,6 +209,8 @@ main{flex:1;width:min(1440px,100%);margin:0 auto;padding:0 clamp(22px,5vw,72px)}
   .row .tags{order:3;width:100%;flex-basis:100%;justify-content:flex-start;margin-top:4px}
   .row .date{order:4;margin-top:2px}
   .row .go{order:5;margin-left:auto;margin-top:2px}
+  .row .go-set{order:5;width:100%;flex-basis:100%;justify-content:flex-start;margin-top:8px;max-width:none;gap:6px}
+  .row .go-set .pbtn{padding:7px 10px;font-size:8px;letter-spacing:.16em}
   .row .thumb{display:none}
   .row .name{font-size:24px}
   .row:hover .name{transform:none}
@@ -352,22 +364,36 @@ const q=document.getElementById('q'),
 
 function pad(n){return String(n).padStart(2,'0')}
 
-function rowHTML(p,i,cfg){
+/* 同一客户会有第二轮、第三轮提案：一个栏目里挂最多 6 个入口
+   写法一（单版）：href:'a.html'
+   写法二（多版）：pages:[{label:'提案 1',href:'a.html'},{label:'提案 2',href:'a-2.html'}] */
+function pagesOf(p){
+  if(p.pages && p.pages.length) return p.pages.slice(0,6);
+  return p.href ? [{label:'',href:p.href}] : [];
+}
+
+function rowHTML(p,i,cfg,pages){
   const no=pad(i+1);
   const tags = cat==='render'
     ? '<i>'+p.rooms+' 个空间</i><i>'+p.shots+' 张效果图</i>'
     : (p.spaces
         ? '<i>'+p.spaces+' 个空间</i><i>'+p.shots+' 张参考图</i>'
         : '<i>'+p.shots+' 版平面方案</i>');
+  const go = pages.length>1
+    ? '<span class="go-set">'+pages.map((g,k)=>
+        '<a class="pbtn" href="'+g.href+'">'+(g.label||('提案 '+(k+1)))+'</a>'
+      ).join('')+'</span>'
+    : '<span class="go">'+cfg.go+'<s></s></span>';
   return '<span class="no">'+no+'</span>'+
     '<span class="body">'+
       '<span class="name">'+p.name+'</span>'+
-      '<span class="sub">'+p.unit+' ／ '+p.client+' ／ '+cfg.tag+'</span>'+
+      '<span class="sub">'+p.unit+' ／ '+p.client+' ／ '+cfg.tag+
+        (pages.length>1?' ／ 共 '+pages.length+' 版':'')+'</span>'+
     '</span>'+
     '<span class="tags">'+tags+'</span>'+
     '<span class="date">'+p.date+'</span>'+
     '<span class="thumb" style="background-image:url('+p.cover+')"></span>'+
-    '<span class="go">'+cfg.go+'<s></s></span>';
+    go;
 }
 
 function paint(kw){
@@ -395,10 +421,13 @@ function paint(kw){
   }
   list.innerHTML='';
   hits.forEach((p,i)=>{
-    const a=document.createElement('a');
-    a.className='row'; a.href=p.href;
+    const pages=pagesOf(p);
+    const one=pages.length<=1;
+    const a=document.createElement(one?'a':'div');
+    a.className='row';
+    if(one) a.href=pages.length?pages[0].href:p.href;
     a.style.setProperty('--d',(0.04+i*0.05)+'s');
-    a.innerHTML=rowHTML(p,i,cfg);
+    a.innerHTML=rowHTML(p,i,cfg,pages);
     list.appendChild(a);
     requestAnimationFrame(()=>requestAnimationFrame(()=>a.classList.add('in')));
   });

@@ -151,6 +151,18 @@ function parseEntries(indexText, varName) {
   var blocks = splitBlocks(inner);
   return blocks.map(function (b) {
     var o = {};
+    /* 同一客户多版提案：pages:[{label:'提案 1',href:'a.html'}, …] */
+    var pm = /pages\s*:\s*\[([\s\S]*?)\]\s*(?=,|\}|$)/.exec(b);
+    if (pm) {
+      var list = [], re2 = /\{[^{}]*\}/g, m2;
+      while ((m2 = re2.exec(pm[1]))) {
+        var o2 = {}, r2 = /(\w+)\s*:\s*'((?:[^'\\]|\\.)*)'/g, m3;
+        while ((m3 = r2.exec(m2[0]))) o2[m3[1]] = m3[2].replace(/\\'/g, "'");
+        if (o2.href) list.push({ label: o2.label || '', href: o2.href });
+      }
+      if (list.length) o.pages = list;
+      b = b.replace(pm[0], '');
+    }
     var re = /(\w+)\s*:\s*'((?:[^'\\]|\\.)*)'|(\w+)\s*:\s*(-?\d+(?:\.\d+)?)/g, m;
     while ((m = re.exec(b))) {
       if (m[1] !== undefined) o[m[1]] = m[2].replace(/\\'/g, "'").replace(/\\\\/g, '\\');
@@ -164,11 +176,47 @@ function entryText(e, i) {
   var order = ['no', 'name', 'unit', 'client', 'date', 'spaces', 'shots', 'href', 'cover'];
   var lines = [];
   order.forEach(function (k) {
+    if (k === 'href' && e.pages && e.pages.length) {
+      lines.push("    href:'" + esc(e.pages[0].href) + "'");
+      return;
+    }
     if (e[k] === undefined || e[k] === null || e[k] === '') return;
     var v = (typeof e[k] === 'number') ? e[k] : "'" + esc(e[k]) + "'";
     lines.push('    ' + k + ':' + v);
   });
+  if (e.pages && e.pages.length) {
+    var items = e.pages.slice(0, 6).map(function (g, k) {
+      return "{label:'" + esc(g.label || ('提案 ' + (k + 1))) + "',href:'" + esc(g.href) + "'}";
+    }).join(',');
+    lines.push('    pages:[' + items + ']');
+  }
   return '  {\n' + lines.join(',\n') + '\n  }';
+}
+
+/* 同一客户（项目名 + 房号相同）再出一版时，并到原来那一栏里 */
+function mergeEntry(entries, entry) {
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i];
+    if (e.name === entry.name && e.unit === entry.unit) {
+      var pages = (e.pages && e.pages.length)
+        ? e.pages.slice()
+        : (e.href ? [{ label: '提案 1', href: e.href }] : []);
+      var exists = pages.some(function (g) { return g.href === entry.href; });
+      if (!exists) {
+        if (pages.length >= 6) throw new Error('这个客户已经有 6 版提案，先删掉一版再发');
+        pages.push({ label: '提案 ' + (pages.length + 1), href: entry.href });
+      }
+      e.pages = pages;
+      e.href = pages[0].href;
+      e.cover = e.cover || entry.cover;
+      e.spaces = entry.spaces;
+      e.shots = entry.shots;
+      e.date = entry.date || e.date;
+      return entries;
+    }
+  }
+  entries.push(entry);
+  return entries;
 }
 
 function buildIndex(indexText, entries) {
@@ -1026,7 +1074,7 @@ function initAdmin() {
         href: p.page + '.html',
         cover: cover
       };
-      var entries = state.entries.concat([entry]);
+      var entries = mergeEntry(state.entries.slice(), entry);
       var pkg = makePackage(project, state.tpl, state.indexText, entries);
       cb(pkg, entries, p, project);
     });
@@ -1202,6 +1250,58 @@ function initAdmin() {
       row.querySelector('.dt').addEventListener('input', function (ev) { e.date = ev.target.value; });
       row.querySelector('.sp').addEventListener('input', function (ev) { e.spaces = Number(ev.target.value) || 0; });
       row.querySelector('.sh').addEventListener('input', function (ev) { e.shots = Number(ev.target.value) || 0; });
+
+      /* 同一客户可以有多版提案，最多 6 个入口 */
+      if (!e.pages || !e.pages.length) e.pages = e.href ? [{ label: '提案 1', href: e.href }] : [];
+      var pl = document.createElement('div');
+      pl.className = 'plist';
+      function drawPages() {
+        pl.innerHTML = '<span class="plabel">提案入口</span>';
+        e.pages.forEach(function (g, k) {
+          var chip = document.createElement('span');
+          chip.className = 'chip';
+          chip.innerHTML =
+            '<input class="in plab" value="' + (g.label || ('提案 ' + (k + 1))) + '">' +
+            '<input class="in phref" value="' + (g.href || '') + '">' +
+            '<button type="button" class="mini pload">载入</button>' +
+            '<button type="button" class="mini pdel">✕</button>';
+          chip.querySelector('.plab').addEventListener('input', function (ev) { g.label = ev.target.value; });
+          chip.querySelector('.phref').addEventListener('input', function (ev) {
+            g.href = ev.target.value.trim();
+            if (k === 0) e.href = g.href;
+          });
+          chip.querySelector('.pload').addEventListener('click', function () {
+            if (!g.href) { $('listMsg').textContent = '这一版还没填页面文件名。'; return; }
+            loadToForm({ href: g.href, name: e.name, unit: e.unit, client: e.client, date: e.date, cover: e.cover });
+          });
+          chip.querySelector('.pdel').addEventListener('click', function () {
+            if (e.pages.length <= 1) { $('listMsg').textContent = '至少留一版。可以直接删掉整行。'; return; }
+            e.pages.splice(k, 1);
+            e.pages.forEach(function (g2, n) { if (!g2.label || /^提案\s*\d+$/.test(g2.label)) g2.label = '提案 ' + (n + 1); });
+            e.href = e.pages[0].href;
+            drawPages();
+          });
+          pl.appendChild(chip);
+        });
+        if (e.pages.length < 6) {
+          var add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'mini';
+          add.textContent = '＋ 加一版';
+          add.addEventListener('click', function () {
+            if (e.pages.length >= 6) return;
+            e.pages.push({ label: '提案 ' + (e.pages.length + 1), href: '' });
+            drawPages();
+          });
+          pl.appendChild(add);
+        } else {
+          var cap = document.createElement('span');
+          cap.className = 'plabel';
+          cap.textContent = '已满 6 版';
+          pl.appendChild(cap);
+        }
+      }
+      drawPages();
       row.querySelector('.up').addEventListener('click', function () {
         if (i === 0) return;
         var t = state.entries[i - 1]; state.entries[i - 1] = e; state.entries[i] = t; renderList();
@@ -1218,6 +1318,7 @@ function initAdmin() {
         state.entries.splice(i, 1); renderList();
       });
       box.appendChild(row);
+      box.appendChild(pl);
     });
   }
 
